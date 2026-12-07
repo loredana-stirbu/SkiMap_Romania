@@ -16,7 +16,7 @@ export const environment = {
   },
   arcgis: {
     // Cheie API din ArcGIS Location Platform (basemap, geocodare, rutare).
-    apiKey: '<ARCGIS_API_KEY>',
+    apiKey: 'AAPTa-_koCguKa6rbv3wn-vKVWw..9XreqKTIOhjDa2UV1BFyya-qpasyf7QaGJt_SfP4KlfAm-gn9NXNGosBo9Od0paFGeuzG7T1nJ1rdQ4g4KvNggWk-8i2_zYolEdK3wy6JB2swHB5YgaOBb7PnALazWB0P9q2VvDMpgbcnS-a0xhM6u1fSEgXPfbt9k6qCN4MuZYXzar7kBuUY9O5wp_2IllXjQUvwgOH2osg9K7oV-IPtL-RbHPB1OtscYG5GnYyiQQp0lb-uE6xzu8hxeve7OvbnwpqVOqib1JWo01VcQ..AT1_p9x1aVoO',
   },
   // Datele GIS sunt servite ca GeoJSON din folderul public/data (vezi tools/prepare_data.py).
   data: {
