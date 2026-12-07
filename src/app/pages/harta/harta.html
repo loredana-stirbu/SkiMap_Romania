@@ -1,0 +1,30 @@
+<div class="layout">
+  <div #map class="map"></div>
+
+  <aside class="panel">
+    <h3>Filtre pârtii</h3>
+    @for (d of diffs; track d.value) {
+      <mat-checkbox [checked]="selected().has(d.value)" (change)="toggleDiff(d.value, $event.checked)">{{ d.label }}</mat-checkbox>
+    }
+
+    <h3>Heatmap aglomerație</h3>
+    <mat-button-toggle-group [value]="heatHours()" (change)="setHeatHours($event.value)">
+      <mat-button-toggle [value]="1">Ultima oră</mat-button-toggle>
+      <mat-button-toggle [value]="3">3 ore</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    <h3>Rapoarte recente</h3>
+    @for (r of recent(); track r.id) {
+      <div class="report">{{ label(r) }}</div>
+    } @empty {
+      <p class="muted">Niciun raport activ.</p>
+    }
+
+    <button mat-flat-button class="report-btn" (click)="showForm.set(!showForm())">
+      {{ showForm() ? 'Închide formularul' : '+ Raportează' }}
+    </button>
+    @if (showForm()) {
+      <app-report-form [point]="clickedPoint()" (done)="showForm.set(false)" />
+    }
+  </aside>
+</div>

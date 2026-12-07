@@ -1,0 +1,8 @@
+:host { display: flex; flex-direction: column; height: 100vh; }
+.toolbar { background: #1f4e79; color: #fff; gap: 8px; }
+.toolbar a, .toolbar button { color: #fff; }
+.brand { font-weight: 700; text-decoration: none; margin-right: 16px; }
+nav .active { background: rgba(255, 255, 255, 0.15); }
+.spacer { flex: 1; }
+.user { font-size: 13px; opacity: 0.85; margin-right: 8px; }
+main { flex: 1; min-height: 0; overflow: auto; }

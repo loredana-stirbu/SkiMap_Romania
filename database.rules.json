@@ -1,0 +1,62 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "users": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        ".write": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        "role": {
+          ".validate": "newData.isString() && newData.val().matches(/^(schior|operator|admin)$/) && ((!data.exists() && newData.val() === 'schior') || data.val() === newData.val() || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+        },
+        "operatorOf": {
+          ".validate": "data.val() === newData.val() || root.child('users').child(auth.uid).child('role').val() === 'admin'"
+        },
+        "skillLevel": { ".validate": "newData.isString() && newData.val().matches(/^(incepator|mediu|avansat)$/)" }
+      }
+    },
+
+    "resorts": {
+      ".read": true,
+      ".indexOn": ["name"],
+      "$resortId": {
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (root.child('users').child(auth.uid).child('role').val() === 'operator' && root.child('users').child(auth.uid).child('operatorOf').val() === $resortId))"
+      }
+    },
+
+    "slopeStatus": {
+      ".read": true,
+      "$resortId": {
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (root.child('users').child(auth.uid).child('role').val() === 'operator' && root.child('users').child(auth.uid).child('operatorOf').val() === $resortId))"
+      }
+    },
+
+    "reports": {
+      ".read": true,
+      ".indexOn": ["expiresAt", "createdAt", "resortId"],
+      "$reportId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && (!root.child('users').child(auth.uid).child('lastReportAt').exists() || now - root.child('users').child(auth.uid).child('lastReportAt').val() > 300000)) || (!newData.exists() && (data.child('uid').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin' || (root.child('users').child(auth.uid).child('role').val() === 'operator' && root.child('users').child(auth.uid).child('operatorOf').val() === data.child('resortId').val()))))",
+        ".validate": "!newData.exists() || newData.hasChildren(['uid', 'resortId', 'type', 'crowdLevel', 'lat', 'lon', 'createdAt', 'expiresAt'])",
+        "type": { ".validate": "newData.val().matches(/^(coada|aglomeratie|zapada|pericol)$/)" },
+        "crowdLevel": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5" },
+        "lat": { ".validate": "newData.isNumber() && newData.val() >= 43 && newData.val() <= 49" },
+        "lon": { ".validate": "newData.isNumber() && newData.val() >= 20 && newData.val() <= 30" },
+        "comment": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "stillValid": { ".write": "auth != null", ".validate": "newData.isNumber()" },
+        "notValid": { ".write": "auth != null", ".validate": "newData.isNumber()" }
+      }
+    },
+
+    "votes": {
+      ".read": true,
+      "$reportId": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists()",
+          ".validate": "newData.child('value').val().matches(/^(valid|expirat)$/)"
+        }
+      }
+    }
+  }
+}

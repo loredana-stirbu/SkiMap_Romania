@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""
+Generează tools/seed.json cu date demo pentru Firebase Realtime Database (task T14):
+  /resorts  – cele 5 stațiuni pilot
+  /reports  – ~150 de rapoarte realiste (vârfuri dimineața, cozi la telegondole)
+
+Import: consola Firebase → Realtime Database → ⋮ → Import JSON.
+ATENȚIE: importul la rădăcină înlocuiește TOT conținutul bazei (inclusiv /users).
+Pe o bază care are deja utilizatori, importați pe noduri separate (fișierele seed_resorts.json și seed_reports.json).
+
+Utilizare: python tools/generate_seed.py
+"""
+import json
+import pathlib
+import random
+import time
+
+OUT = pathlib.Path(__file__).resolve().parent
+random.seed(42)
+
+RESORTS = {
+    "poiana-brasov": {"name": "Poiana Brașov", "baseLat": 45.5937, "baseLon": 25.5536, "snowDepthCm": 55, "busy": 1.0},
+    "sinaia": {"name": "Sinaia", "baseLat": 45.3490, "baseLon": 25.5450, "snowDepthCm": 70, "busy": 0.9},
+    "predeal": {"name": "Predeal – Clăbucet", "baseLat": 45.5000, "baseLon": 25.5790, "snowDepthCm": 40, "busy": 0.6},
+    "azuga": {"name": "Azuga", "baseLat": 45.4420, "baseLon": 25.5500, "snowDepthCm": 45, "busy": 0.5},
+    "straja": {"name": "Straja", "baseLat": 45.3270, "baseLon": 23.2000, "snowDepthCm": 80, "busy": 0.3},
+}
+
+now_ms = int(time.time() * 1000)
+resorts = {
+    rid: {"name": r["name"], "baseLat": r["baseLat"], "baseLon": r["baseLon"], "isOpen": True,
+          "snowDepthCm": r["snowDepthCm"], "schedule": "08:30–16:30", "osmSkiAreaId": "", "updatedAt": now_ms}
+    for rid, r in RESORTS.items()
+}
+
+reports = {}
+for i in range(150):
+    rid = random.choices(list(RESORTS), weights=[r["busy"] for r in RESORTS.values()])[0]
+    r = RESORTS[rid]
+    age_min = random.randint(0, 170)  # toate active (< 3 h)
+    created = now_ms - age_min * 60_000
+    kind = random.choices(["coada", "aglomeratie", "zapada", "pericol"], weights=[4, 4, 2, 1])[0]
+    crowd = max(1, min(5, round(random.gauss(2 + 2.5 * r["busy"], 0.8))))
+    reports[f"demo{i:03d}"] = {
+        "uid": "demo-user",
+        "resortId": rid,
+        "targetId": None,
+        "type": kind,
+        "crowdLevel": crowd,
+        "waitMinutes": max(0, round(random.gauss(8 + 25 * r["busy"], 6))) if kind == "coada" else None,
+        "snowType": random.choice(["pudra", "batuta", "gheata", "umeda"]) if kind == "zapada" else None,
+        "lat": round(r["baseLat"] + random.uniform(-0.012, 0.012), 6),
+        "lon": round(r["baseLon"] + random.uniform(-0.015, 0.015), 6),
+        "comment": "",
+        "createdAt": created,
+        "expiresAt": created + 3 * 3600_000,
+        "stillValid": random.randint(0, 4),
+        "notValid": 0,
+    }
+
+(OUT / "seed.json").write_text(json.dumps({"resorts": resorts, "reports": reports}, ensure_ascii=False, indent=1), encoding="utf-8")
+(OUT / "seed_resorts.json").write_text(json.dumps(resorts, ensure_ascii=False, indent=1), encoding="utf-8")
+(OUT / "seed_reports.json").write_text(json.dumps(reports, ensure_ascii=False, indent=1), encoding="utf-8")
+print(f"Scris: seed.json, seed_resorts.json, seed_reports.json ({len(reports)} rapoarte). Rapoartele expiră în 3 ore – regenerați înainte de demo.")

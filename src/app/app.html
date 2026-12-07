@@ -1,0 +1,24 @@
+<mat-toolbar class="toolbar">
+  <a class="brand" routerLink="/harta">SkiMap România</a>
+  <nav>
+    <a mat-button routerLink="/harta" routerLinkActive="active">Hartă</a>
+    <a mat-button routerLink="/recomandari" routerLinkActive="active">Unde schiez azi?</a>
+    @if (auth.user()?.role === 'operator' || auth.user()?.role === 'admin') {
+      <a mat-button routerLink="/operator" routerLinkActive="active">Operator</a>
+    }
+    @if (auth.user()?.role === 'admin') {
+      <a mat-button routerLink="/admin" routerLinkActive="active">Admin</a>
+    }
+  </nav>
+  <span class="spacer"></span>
+  @if (auth.user(); as u) {
+    <span class="user">{{ u.displayName }} · {{ u.role }}</span>
+    <button mat-stroked-button (click)="logout()">Ieșire</button>
+  } @else {
+    <a mat-flat-button routerLink="/login">Autentificare</a>
+  }
+</mat-toolbar>
+
+<main>
+  <router-outlet />
+</main>

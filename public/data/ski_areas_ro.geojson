@@ -1,0 +1,86 @@
+{
+ "type": "FeatureCollection",
+ "name": "ski_areas_ro (DEMO - se inlocuieste cu tools/prepare_data.py)",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "demo-poiana-brasov",
+    "resortId": "poiana-brasov",
+    "name": "Poiana Brașov",
+    "status": "operating"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     25.5536,
+     45.5937
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "demo-sinaia",
+    "resortId": "sinaia",
+    "name": "Sinaia",
+    "status": "operating"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     25.545,
+     45.349
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "demo-predeal",
+    "resortId": "predeal",
+    "name": "Predeal – Clăbucet",
+    "status": "operating"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     25.579,
+     45.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "demo-azuga",
+    "resortId": "azuga",
+    "name": "Azuga",
+    "status": "operating"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     25.55,
+     45.442
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "demo-straja",
+    "resortId": "straja",
+    "name": "Straja",
+    "status": "operating"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.2,
+     45.327
+    ]
+   }
+  }
+ ]
+}
