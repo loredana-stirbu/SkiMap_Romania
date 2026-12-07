@@ -19,17 +19,17 @@ OUT = pathlib.Path(__file__).resolve().parent
 random.seed(42)
 
 RESORTS = {
-    "poiana-brasov": {"name": "Poiana Brașov", "baseLat": 45.5937, "baseLon": 25.5536, "snowDepthCm": 55, "busy": 1.0},
-    "sinaia": {"name": "Sinaia", "baseLat": 45.3490, "baseLon": 25.5450, "snowDepthCm": 70, "busy": 0.9},
-    "predeal": {"name": "Predeal – Clăbucet", "baseLat": 45.5000, "baseLon": 25.5790, "snowDepthCm": 40, "busy": 0.6},
-    "azuga": {"name": "Azuga", "baseLat": 45.4420, "baseLon": 25.5500, "snowDepthCm": 45, "busy": 0.5},
-    "straja": {"name": "Straja", "baseLat": 45.3270, "baseLon": 23.2000, "snowDepthCm": 80, "busy": 0.3},
+    "poiana-brasov": {"osm": "w884881279", "name": "Poiana Brașov", "baseLat": 45.5937, "baseLon": 25.5536, "snowDepthCm": 55, "busy": 1.0},
+    "sinaia": {"osm": "w1254864727", "name": "Sinaia", "baseLat": 45.3490, "baseLon": 25.5450, "snowDepthCm": 70, "busy": 0.9},
+    "predeal": {"osm": "w1587490396", "name": "Predeal – Clăbucet", "baseLat": 45.5000, "baseLon": 25.5790, "snowDepthCm": 40, "busy": 0.6},
+    "azuga": {"osm": "w1335350892", "name": "Azuga", "baseLat": 45.4420, "baseLon": 25.5500, "snowDepthCm": 45, "busy": 0.5},
+    "straja": {"osm": "w262401139", "name": "Straja", "baseLat": 45.3270, "baseLon": 23.2000, "snowDepthCm": 80, "busy": 0.3},
 }
 
 now_ms = int(time.time() * 1000)
 resorts = {
     rid: {"name": r["name"], "baseLat": r["baseLat"], "baseLon": r["baseLon"], "isOpen": True,
-          "snowDepthCm": r["snowDepthCm"], "schedule": "08:30–16:30", "osmSkiAreaId": "", "updatedAt": now_ms}
+          "snowDepthCm": r["snowDepthCm"], "schedule": "08:30–16:30", "osmSkiAreaId": r["osm"], "updatedAt": now_ms}
     for rid, r in RESORTS.items()
 }
 

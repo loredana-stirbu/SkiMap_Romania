@@ -63,7 +63,9 @@ def length_m(coords):
 
 def main():
     print("Interoghez Overpass (poate dura 1–2 minute)…")
-    r = requests.post(OVERPASS, data={"data": QUERY}, timeout=300)
+    # Overpass respinge User-Agent-ul implicit al lui requests (HTTP 406).
+    headers = {"User-Agent": "skimap-romania-data-prep/1.0", "Accept": "application/json"}
+    r = requests.post(OVERPASS, data={"data": QUERY}, headers=headers, timeout=300)
     r.raise_for_status()
     elements = r.json()["elements"]
 
