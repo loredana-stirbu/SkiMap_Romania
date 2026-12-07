@@ -6,13 +6,13 @@
 export const environment = {
   production: false,
   firebase: {
-    apiKey: '<FIREBASE_API_KEY>',
-    authDomain: '<proiect>.firebaseapp.com',
-    databaseURL: 'https://<proiect>-default-rtdb.europe-west1.firebasedatabase.app',
-    projectId: '<proiect>',
-    storageBucket: '<proiect>.firebasestorage.app',
-    messagingSenderId: '<SENDER_ID>',
-    appId: '<APP_ID>',
+    apiKey: 'AIzaSyCa6DlSt57lyq9xCoToKKiMtI2hASNmGT0',
+    authDomain: 'skimap-bigfoot.firebaseapp.com',
+    databaseURL: 'https://skimap-bigfoot-default-rtdb.europe-west1.firebasedatabase.app',
+    projectId: 'skimap-bigfoot',
+    storageBucket: 'skimap-bigfoot.firebasestorage.app',
+    messagingSenderId: '726411668454',
+    appId: '1:726411668454:web:f696aa0d402d29e9efc427',
   },
   arcgis: {
     // Cheie API din ArcGIS Location Platform (basemap, geocodare, rutare).
