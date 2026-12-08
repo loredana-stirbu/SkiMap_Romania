@@ -3,10 +3,11 @@
 Generează tools/seed.json cu date demo pentru Firebase Realtime Database (task T14):
   /resorts  – cele 5 stațiuni pilot
   /reports  – ~150 de rapoarte realiste (vârfuri dimineața, cozi la telegondole)
+  /slopeStatus – starea pârtiilor din stațiunile pilot (citită din public/data/runs_ro.geojson)
 
 Import: consola Firebase → Realtime Database → ⋮ → Import JSON.
 ATENȚIE: importul la rădăcină înlocuiește TOT conținutul bazei (inclusiv /users).
-Pe o bază care are deja utilizatori, importați pe noduri separate (fișierele seed_resorts.json și seed_reports.json).
+Pe o bază care are deja utilizatori, importați pe noduri separate (fișierele seed_resorts.json, seed_reports.json și seed_slope_status.json).
 
 Utilizare: python tools/generate_seed.py
 """
@@ -58,7 +59,28 @@ for i in range(150):
         "notValid": 0,
     }
 
-(OUT / "seed.json").write_text(json.dumps({"resorts": resorts, "reports": reports}, ensure_ascii=False, indent=1), encoding="utf-8")
+# /slopeStatus – starea pârtiilor din stațiunile pilot (fără ea, recomandarea nu găsește pârtii deschise).
+runs_path = OUT.parent / "public" / "data" / "runs_ro.geojson"
+osm_to_resort = {r["osm"]: rid for rid, r in RESORTS.items()}
+slope_status = {}
+if runs_path.exists():
+    for f in json.loads(runs_path.read_text(encoding="utf-8"))["features"]:
+        p = f["properties"]
+        rid = osm_to_resort.get(p.get("skiAreaId"))
+        if rid:
+            slope_status.setdefault(rid, {})[p["id"]] = {
+                "open": random.random() < 0.85,
+                "groomed": random.random() < 0.7,
+                "updatedBy": "demo-operator",
+                "updatedAt": now_ms,
+            }
+else:
+    print("Atenție: lipsește public/data/runs_ro.geojson – rulați întâi tools/prepare_data.py.")
+
+(OUT / "seed_slope_status.json").write_text(json.dumps(slope_status, ensure_ascii=False, indent=1), encoding="utf-8")
+print("Stare pârtii: " + ", ".join(f"{rid} {sum(s['open'] for s in v.values())}/{len(v)} deschise" for rid, v in slope_status.items()))
+
+(OUT / "seed.json").write_text(json.dumps({"resorts": resorts, "reports": reports, "slopeStatus": slope_status}, ensure_ascii=False, indent=1), encoding="utf-8")
 (OUT / "seed_resorts.json").write_text(json.dumps(resorts, ensure_ascii=False, indent=1), encoding="utf-8")
 (OUT / "seed_reports.json").write_text(json.dumps(reports, ensure_ascii=False, indent=1), encoding="utf-8")
 print(f"Scris: seed.json, seed_resorts.json, seed_reports.json ({len(reports)} rapoarte). Rapoartele expiră în 3 ore – regenerați înainte de demo.")

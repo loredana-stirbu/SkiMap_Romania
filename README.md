@@ -40,7 +40,7 @@ npm run build        # build de producție în dist/skimap-romania/browser
    firebase use --add            # alegeți proiectul
    firebase deploy --only database
    ```
-6. Date demo (opțional): `python tools/generate_seed.py`, apoi în consolă **Realtime Database → ⋮ → Import JSON** cu `tools/seed_resorts.json` pe nodul `/resorts` și `tools/seed_reports.json` pe nodul `/reports`.
+6. Date demo (opțional): `python tools/generate_seed.py`, apoi în consolă **Realtime Database → ⋮ → Import JSON** cu `tools/seed_resorts.json` pe nodul `/resorts`, `tools/seed_reports.json` pe nodul `/reports` și `tools/seed_slope_status.json` pe nodul `/slopeStatus` (fără starea pârtiilor, recomandarea nu găsește nicio pârtie deschisă).
 7. Primul administrator: după ce vă faceți cont din aplicație, schimbați manual în consolă `users/<uid>/role` în `admin`.
 
 ### 2. ArcGIS (cheie API)
