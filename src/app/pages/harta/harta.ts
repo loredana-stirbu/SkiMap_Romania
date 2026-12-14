@@ -1,9 +1,11 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AfterViewInit, Component, DestroyRef, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { combineLatest, switchMap } from 'rxjs';
 import ArcGISMap from '@arcgis/core/Map';
 import MapView from '@arcgis/core/views/MapView';
 import FeatureLayer from '@arcgis/core/layers/FeatureLayer';
@@ -13,8 +15,10 @@ import Locate from '@arcgis/core/widgets/Locate';
 import Search from '@arcgis/core/widgets/Search';
 import Legend from '@arcgis/core/widgets/Legend';
 import { GisService } from '../../services/gis.service';
-import { ReportService } from '../../services/report.service';
-import { Report } from '../../models';
+import { ReportService, VoteValue } from '../../services/report.service';
+import { ResortService } from '../../services/resort.service';
+import { AuthService } from '../../services/auth.service';
+import { DIFFICULTY_COLORS, Report, Resort } from '../../models';
 import { ReportForm } from '../../components/report-form/report-form';
 
 const DIFFS = [
@@ -22,82 +26,149 @@ const DIFFS = [
   { value: 'easy', label: 'Ușoare' },
   { value: 'intermediate', label: 'Medii' },
   { value: 'advanced', label: 'Dificile' },
+  { value: 'expert', label: 'Foarte dificile' },
+  { value: 'freeride', label: 'Freeride' },
 ];
+
+const TYPE_LABELS: Record<string, string> = { coada: 'Coadă', aglomeratie: 'Aglomerație', zapada: 'Zăpadă', pericol: 'Pericol' };
+const SNOW_LABELS: Record<string, string> = { pudra: 'pudră', batuta: 'bătută', gheata: 'gheață', umeda: 'umedă' };
+const TYPE_COLORS: Record<string, string> = { coada: '#E65100', aglomeratie: '#C62828', zapada: '#0277BD', pericol: '#6A1B9A' };
+
+/** Sub această scară (zoom pe stațiune) rapoartele apar ca puncte, peste heatmap. */
+const POINTS_MIN_SCALE = 60000;
 
 @Component({
   selector: 'app-harta',
-  imports: [MatButtonModule, MatCheckboxModule, MatSlideToggleModule, MatButtonToggleModule, ReportForm],
+  imports: [RouterLink, MatButtonModule, MatCheckboxModule, MatSlideToggleModule, MatButtonToggleModule, ReportForm],
   templateUrl: './harta.html',
   styleUrl: './harta.scss',
 })
-export class HartaPage implements AfterViewInit {
+export class HartaPage implements AfterViewInit, OnDestroy {
   private gis = inject(GisService);
   private reports = inject(ReportService);
+  private resortsSvc = inject(ResortService);
+  protected auth = inject(AuthService);
   private destroyRef = inject(DestroyRef);
   private mapEl = viewChild.required<ElementRef<HTMLDivElement>>('map');
 
   protected diffs = DIFFS;
+  protected diffColors = DIFFICULTY_COLORS;
   protected selected = signal(new Set(DIFFS.map((d) => d.value)));
-  protected heatHours = signal<1 | 3>(1);
-  protected recent = signal<Report[]>([]);
+  protected onlyOpen = signal(false);
+  protected heatHours = signal<1 | 3>(3);
+  protected active = signal<Report[]>([]);
+  protected recent = computed(() => [...this.active()].sort((a, b) => b.createdAt - a.createdAt).slice(0, 10));
+  protected myVotes = signal<Record<string, VoteValue>>({});
+  protected voteError = signal('');
   protected showForm = signal(false);
   protected clickedPoint = signal<{ lat: number; lon: number } | null>(null);
+  private resortNames = signal<Record<string, string>>({});
 
   private view!: MapView;
-  private allReports: Report[] = [];
 
-  /** Stratul cu rapoarte: FeatureLayer client-side cu HeatmapRenderer ponderat cu crowdLevel. */
-  private reportsLayer = new FeatureLayer({
-    title: 'Aglomerație (rapoarte)',
-    source: [],
-    objectIdField: 'oid',
-    geometryType: 'point',
-    spatialReference: { wkid: 4326 },
-    fields: [
-      { name: 'oid', type: 'oid' },
-      { name: 'reportId', type: 'string' },
-      { name: 'crowdLevel', type: 'integer' },
-      { name: 'createdAt', type: 'double' },
+  constructor() {
+    // voturile mele pentru rapoartele afișate (ca să nu pot vota de două ori)
+    combineLatest([toObservable(this.auth.user), toObservable(this.recent)])
+      .pipe(
+        switchMap(([u, list]) => this.reports.myVotes$(u?.uid, list.map((r) => r.id!))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((v) => this.myVotes.set(v));
+  }
+
+  /** Rapoartele ca heatmap (FeatureLayer client-side, ponderat cu crowdLevel). */
+  private heatLayer = this.reportsLayer('Aglomerație (rapoarte)', {
+    type: 'heatmap',
+    field: 'crowdLevel',
+    colorStops: [
+      { ratio: 0, color: 'rgba(255, 255, 255, 0)' },
+      { ratio: 0.2, color: 'rgba(255, 213, 79, 0.6)' },
+      { ratio: 0.6, color: 'rgba(251, 140, 0, 0.8)' },
+      { ratio: 1, color: 'rgba(229, 57, 53, 0.9)' },
     ],
-    renderer: {
-      type: 'heatmap',
-      field: 'crowdLevel',
-      colorStops: [
-        { ratio: 0, color: 'rgba(255, 255, 255, 0)' },
-        { ratio: 0.2, color: 'rgba(255, 213, 79, 0.6)' },
-        { ratio: 0.6, color: 'rgba(251, 140, 0, 0.8)' },
-        { ratio: 1, color: 'rgba(229, 57, 53, 0.9)' },
-      ],
-      radius: 18,
-      maxDensity: 0.04,
-      minDensity: 0,
-    } as any,
+    radius: 18,
+    maxDensity: 0.04,
+    minDensity: 0,
   });
+
+  /** Aceleași rapoarte ca puncte colorate după tip, vizibile doar la zoom pe stațiune. */
+  private pointsLayer = this.reportsLayer(
+    'Rapoarte',
+    {
+      type: 'unique-value',
+      field: 'type',
+      uniqueValueInfos: Object.entries(TYPE_COLORS).map(([value, color]) => ({
+        value,
+        label: TYPE_LABELS[value],
+        symbol: { type: 'simple-marker', color, size: 9, outline: { color: 'white', width: 1.2 } },
+      })),
+    },
+    POINTS_MIN_SCALE,
+  );
+
+  private reportsLayer(title: string, renderer: any, minScale = 0) {
+    return new FeatureLayer({
+      title,
+      source: [],
+      objectIdField: 'oid',
+      geometryType: 'point',
+      spatialReference: { wkid: 4326 },
+      minScale,
+      fields: [
+        { name: 'oid', type: 'oid' },
+        { name: 'reportId', type: 'string' },
+        { name: 'type', type: 'string' },
+        { name: 'label', type: 'string' },
+        { name: 'crowdLevel', type: 'integer' },
+        { name: 'createdAt', type: 'double' },
+      ],
+      outFields: ['*'],
+      popupTemplate: minScale ? { title: '{label}', content: 'Aglomerație {crowdLevel}/5' } : undefined,
+      renderer,
+    } as any);
+  }
 
   ngAfterViewInit() {
     const map = new ArcGISMap({
       basemap: 'arcgis/topographic',
-      layers: [this.gis.skiAreasLayer, this.gis.runsLayer, this.gis.liftsLayer, this.reportsLayer],
+      layers: [this.gis.skiAreasLayer, this.gis.runsLayer, this.gis.liftsLayer, this.heatLayer, this.pointsLayer],
     });
     this.view = new MapView({ container: this.mapEl().nativeElement, map, center: [25.4, 45.45], zoom: 8 });
     this.view.ui.add(new Search({ view: this.view }), 'top-right');
     this.view.ui.add(new Locate({ view: this.view }), 'top-left');
-    this.view.ui.add(new Legend({ view: this.view }), 'bottom-left');
+    this.view.ui.add(new Legend({ view: this.view, layerInfos: [{ layer: this.gis.runsLayer }, { layer: this.pointsLayer }] as any }), 'bottom-left');
 
     // click pe hartă = punct pentru un raport nou (dacă formularul e deschis)
     this.view.on('click', (e) => {
-      if (this.showForm() && e.mapPoint) this.clickedPoint.set({ lat: e.mapPoint.latitude!, lon: e.mapPoint.longitude! });
+      if (this.showForm() && e.mapPoint) {
+        e.stopPropagation(); // nu deschidem popup-ul când alegem poziția raportului
+        this.clickedPoint.set({ lat: e.mapPoint.latitude!, lon: e.mapPoint.longitude! });
+      }
     });
+
+    // starea live a stațiunilor și pârtiilor (Firebase) → popup, pârtii închise estompate, filtrul „doar deschise”
+    combineLatest([this.resortsSvc.resorts$, this.resortsSvc.allSlopeStatus$()])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(([resorts, status]) => {
+        this.gis.setLiveData(resorts, status);
+        this.gis.preloadResortRuns(resorts);
+        this.resortNames.set(Object.fromEntries(resorts.map((r: Resort) => [r.id, r.name])));
+        this.applyRunFilter();
+      });
 
     // rapoartele active, în timp real
     this.reports
       .activeReports$()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((list) => {
-        this.allReports = list;
-        this.recent.set([...list].sort((a, b) => b.createdAt - a.createdAt).slice(0, 8));
-        this.refreshHeatmap();
+        this.active.set(list);
+        this.refreshReportLayers();
       });
+
+  }
+
+  ngOnDestroy() {
+    this.view?.destroy();
   }
 
   toggleDiff(value: string, on: boolean) {
@@ -107,34 +178,70 @@ export class HartaPage implements AfterViewInit {
     this.applyRunFilter();
   }
 
-  async applyRunFilter(onlyOpen = false) {
+  setOnlyOpen(on: boolean) {
+    this.onlyOpen.set(on);
+    this.applyRunFilter();
+  }
+
+  private async applyRunFilter() {
+    if (!this.view) return;
     const lv = await this.view.whenLayerView(this.gis.runsLayer);
-    const values = [...this.selected()].map((v) => `'${v}'`).join(',') || "''";
-    lv.filter = { where: `difficulty IN (${values})` } as any;
-    // TODO (T11): „doar deschise” – filtrare pe lista de pârtii deschise din /slopeStatus
+    lv.filter = { where: this.gis.runsWhere([...this.selected()], this.onlyOpen()) } as any;
   }
 
   setHeatHours(h: 1 | 3) {
     this.heatHours.set(h);
-    this.refreshHeatmap();
+    this.refreshReportLayers();
   }
 
-  private async refreshHeatmap() {
+  private async refreshReportLayers() {
     const since = Date.now() - this.heatHours() * 3600_000;
-    const old = await this.reportsLayer.queryFeatures();
-    const adds = this.allReports
-      .filter((r) => r.createdAt >= since)
-      .map((r) => new Graphic({
+    const list = this.active().filter((r) => r.createdAt >= since);
+    for (const layer of [this.heatLayer, this.pointsLayer]) {
+      const old = await layer.queryFeatures();
+      const adds = list.map((r) => new Graphic({
         geometry: new Point({ longitude: r.lon, latitude: r.lat }),
-        attributes: { reportId: r.id, crowdLevel: r.crowdLevel, createdAt: r.createdAt },
+        attributes: { reportId: r.id, type: r.type, label: this.label(r), crowdLevel: r.crowdLevel, createdAt: r.createdAt },
       }));
-    await this.reportsLayer.applyEdits({ deleteFeatures: old.features, addFeatures: adds });
+      await layer.applyEdits({ deleteFeatures: old.features, addFeatures: adds });
+    }
+  }
+
+  goTo(r: Report) {
+    this.view?.goTo({ center: [r.lon, r.lat], zoom: 15 }, { duration: 800 });
+  }
+
+  async vote(r: Report, value: VoteValue, ev: Event) {
+    ev.stopPropagation();
+    const u = this.auth.user();
+    if (!u) return;
+    this.voteError.set('');
+    try {
+      await this.reports.vote(r.id!, u.uid, value);
+    } catch {
+      this.voteError.set('Votul nu a fost înregistrat (ai votat deja sau raportul a expirat).');
+    }
+  }
+
+  resortName(id: string) {
+    return this.resortNames()[id] ?? 'Alt domeniu';
   }
 
   label(r: Report) {
-    const t = { coada: 'Coadă', aglomeratie: 'Aglomerație', zapada: 'Zăpadă', pericol: 'Pericol' }[r.type];
-    const extra = r.type === 'coada' && r.waitMinutes != null ? ` ${r.waitMinutes} min` : r.type === 'aglomeratie' ? ` ${r.crowdLevel}/5` : r.snowType ? ` · ${r.snowType}` : '';
-    const ago = Math.round((Date.now() - r.createdAt) / 60000);
-    return `${t}${extra} · acum ${ago} min`;
+    const t = TYPE_LABELS[r.type];
+    const extra =
+      r.type === 'coada' && r.waitMinutes != null ? ` ${r.waitMinutes} min`
+      : r.type === 'aglomeratie' ? ` ${r.crowdLevel}/5`
+      : r.snowType ? ` · ${SNOW_LABELS[r.snowType] ?? r.snowType}` : '';
+    return `${t}${extra}`;
+  }
+
+  ago(r: Report) {
+    const min = Math.max(0, Math.round((Date.now() - r.createdAt) / 60000));
+    return min < 60 ? `acum ${min} min` : `acum ${Math.floor(min / 60)} h ${min % 60} min`;
+  }
+
+  typeColor(r: Report) {
+    return TYPE_COLORS[r.type];
   }
 }

@@ -79,15 +79,21 @@ database.rules.json  Firebase Security Rules (roluri, validare, rate-limit 5 min
 firebase.json        Hosting + Realtime Database + emulatoare
 ```
 
-## Stadiu (M1 – setup)
+## Stadiu
 
-- [x] Schelet Angular + ArcGIS + Firebase, rute și guard-uri pe roluri
-- [x] Modele de date, servicii, reguli de securitate
-- [x] Hartă cu layere GeoJSON, renderer pe dificultate, heatmap pentru rapoarte, filtre
-- [x] Formular de raport cu validare spațială; algoritmul SkiScore cu teste
-- [x] Scripturi pentru datele OSM și datele demo
-- [ ] Proiectul Firebase creat și configurat (T2, T6)
-- [ ] Datele OSM reale în `public/data` (T4, T5)
-- [ ] Panou operator complet (T13), dashboard cu grafice (T19), traseu pe hartă (T18)
+**M1 – setup:** schelet Angular + ArcGIS + Firebase, proiectul Firebase configurat, date OSM reale în `public/data`, date demo.
+
+**M2 – implementare:**
+
+- [x] Hartă: domenii (poligoane cu etichete), pârtii colorate după dificultate, instalații; popup cu starea live a pârtiei din Firebase (deschisă / bătută / nocturnă / nota operatorului); pârtiile închise apar estompate (T8)
+- [x] Filtre pe dificultate și „doar pârtiile deschise” (T11); heatmap 1 h / 3 h și rapoarte ca puncte la zoom pe stațiune (T15)
+- [x] Rapoarte în timp real, vot „încă valabil / nu mai e valabil”, un singur vot de persoană (T9)
+- [x] Formular de raport: validare spațială (în domeniu, toleranță 300 m), pârtia cea mai apropiată, limită de un raport la 5 minute impusă de server (T10, T12)
+- [x] Panou operator: stațiune deschisă, strat de zăpadă, program; starea fiecărei pârtii; ștergere rapoarte false (T13)
+- [x] Admin: roluri și asocierea operatorilor cu stațiunile; rapoarte active pe stațiuni
+- [x] Security Rules: validarea datelor pentru stațiuni și pârtii, rate-limit prin `/rateLimit/{uid}` scris în aceeași operație cu raportul, voturi verificate pe server
+- [ ] M3: grafice în dashboard (T19), traseul pe hartă (T18), expirarea rapoartelor pe server (T16), deploy (T21)
+
+**După fiecare modificare a `database.rules.json`:** copiați conținutul în Firebase Console → Realtime Database → Rules → Publish.
 
 Datele hărții: © OpenStreetMap contributors (ODbL).

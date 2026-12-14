@@ -11,7 +11,7 @@ import { ReportService } from '../../services/report.service';
 import { environment } from '../../../environments/environment';
 import { ReportType, SnowType } from '../../models';
 
-/** Formularul de raport (T10) – poziție din GPS sau din click pe hartă, validare spațială (T12). */
+/** Formularul de raport (T10) – poziție din GPS sau din click pe hartă, validare spațială (T12), limită de frecvență. */
 @Component({
   selector: 'app-report-form',
   imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
@@ -56,10 +56,11 @@ import { ReportType, SnowType } from '../../models';
         <textarea matInput maxlength="200" formControlName="comment"></textarea>
       </mat-form-field>
       @if (error()) { <p class="error">{{ error() }}</p> }
+      @if (info()) { <p class="info">{{ info() }}</p> }
       <button mat-flat-button type="submit" [disabled]="form.invalid || !pos() || busy()">Trimite raportul</button>
     </form>
   `,
-  styles: `.form{display:flex;flex-direction:column}.pos{font-size:12px;color:#555}.error{color:#b5475b;font-size:13px}`,
+  styles: `.form{display:flex;flex-direction:column}.pos{font-size:12px;color:#555}.error{color:#b5475b;font-size:13px}.info{color:#2e7d32;font-size:13px}`,
 })
 export class ReportForm {
   private fb = inject(FormBuilder);
@@ -73,6 +74,7 @@ export class ReportForm {
 
   protected pos = signal<{ lat: number; lon: number } | null>(null);
   protected error = signal('');
+  protected info = signal('');
   protected busy = signal(false);
 
   form = this.fb.nonNullable.group({
@@ -96,26 +98,33 @@ export class ReportForm {
     const user = this.auth.user();
     if (!user) { this.router.navigate(['/login'], { queryParams: { next: '/harta' } }); return; }
     const p = this.pos()!;
-    if (user.lastReportAt && Date.now() - user.lastReportAt < environment.reports.rateLimitMinutes * 60_000) {
-      this.error.set('Poți trimite un raport nou peste câteva minute.');
-      return;
-    }
     this.busy.set(true);
     this.error.set('');
+    this.info.set('');
     try {
-      const resortId = await this.gis.validateInSkiArea(p.lon, p.lat);
-      if (!resortId) { this.error.set('Ești în afara unui domeniu schiabil.'); return; }
-      const targetId = await this.gis.nearestTarget(p.lon, p.lat);
+      const wait = await this.reports.waitBeforeNextReport(user.uid);
+      if (wait > 0) {
+        this.error.set(`Poți trimite un raport nou peste ${Math.ceil(wait / 60000)} min (maximum unul la ${environment.reports.rateLimitMinutes} minute).`);
+        return;
+      }
+      // Validare spațială: punctul trebuie să fie într-un domeniu schiabil (toleranță 300 m).
+      const area = await this.gis.validateInSkiArea(p.lon, p.lat);
+      if (!area) { this.error.set('Poziția e în afara unui domeniu schiabil. Alege un punct pe pârtie.'); return; }
+      const target = await this.gis.nearestTarget(p.lon, p.lat);
       const v = this.form.getRawValue();
       await this.reports.createReport({
-        uid: user.uid, resortId, targetId, type: v.type, crowdLevel: v.crowdLevel,
+        uid: user.uid, resortId: area.resortId, targetId: target?.id ?? null, type: v.type, crowdLevel: v.crowdLevel,
         waitMinutes: v.type === 'coada' ? v.waitMinutes : null,
         snowType: v.type === 'zapada' ? v.snowType : null,
-        lat: p.lat, lon: p.lon, comment: v.comment,
+        lat: p.lat, lon: p.lon, comment: v.comment.trim(),
       });
-      this.done.emit();
+      this.info.set(`Raport trimis pentru ${area.name}${target?.name ? ' · ' + target.name : ''}. Mulțumim!`);
+      this.form.reset({ type: 'coada', crowdLevel: 3, waitMinutes: null, snowType: null, comment: '' });
+      setTimeout(() => this.done.emit(), 1500);
     } catch (e: any) {
-      this.error.set(e?.code === 'PERMISSION_DENIED' ? 'Raport respins (limită sau date invalide).' : 'Eroare la trimitere. Încearcă din nou.');
+      this.error.set(String(e?.code ?? e?.message ?? '').toLowerCase().includes('permission')
+        ? 'Raport respins de server (limită de frecvență sau date invalide).'
+        : 'Eroare la trimitere. Încearcă din nou.');
     } finally {
       this.busy.set(false);
     }

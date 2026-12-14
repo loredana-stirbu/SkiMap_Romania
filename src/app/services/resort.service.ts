@@ -28,6 +28,18 @@ export class ResortService {
     return update(ref(this.db, `slopeStatus/${resortId}/${runId}`), { ...status, updatedBy: uid, updatedAt: Date.now() });
   }
 
+  /** Aceeași modificare pentru mai multe pârtii, într-o singură scriere (ex. „Deschide toate”). */
+  updateAllSlopes(resortId: string, runIds: string[], status: Partial<SlopeStatus>, uid: string) {
+    const now = Date.now();
+    const patch: Record<string, unknown> = {};
+    for (const id of runIds) {
+      for (const [k, v] of Object.entries(status)) patch[`${id}/${k}`] = v;
+      patch[`${id}/updatedBy`] = uid;
+      patch[`${id}/updatedAt`] = now;
+    }
+    return update(ref(this.db, `slopeStatus/${resortId}`), patch);
+  }
+
   updateResort(resortId: string, data: Partial<Resort>, uid: string) {
     return update(ref(this.db, `resorts/${resortId}`), { ...data, updatedBy: uid, updatedAt: Date.now() });
   }

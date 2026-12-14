@@ -1,0 +1,79 @@
+<div class="wrap">
+  <div class="head">
+    <h2>Panou operator</h2>
+    @if (isAdmin()) {
+      <mat-form-field class="pick" subscriptSizing="dynamic">
+        <mat-label>Stațiune (admin)</mat-label>
+        <mat-select [value]="resortId()" (selectionChange)="adminChoice.set($event.value)">
+          @for (r of allResorts(); track r.id) { <mat-option [value]="r.id">{{ r.name }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+    }
+  </div>
+
+  @if (saved()) { <p class="ok">{{ saved() }}</p> }
+  @if (error()) { <p class="error">{{ error() }}</p> }
+
+  @if (resort(); as r) {
+    <section class="card">
+      <h3>{{ r.name }}</h3>
+      <div class="row">
+        <mat-slide-toggle [(ngModel)]="form.isOpen">Stațiunea este deschisă</mat-slide-toggle>
+        <mat-form-field subscriptSizing="dynamic" class="num">
+          <mat-label>Strat de zăpadă (cm)</mat-label>
+          <input matInput type="number" min="0" max="500" [(ngModel)]="form.snowDepthCm" />
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Program</mat-label>
+          <input matInput maxlength="40" placeholder="08:30–16:30" [(ngModel)]="form.schedule" />
+        </mat-form-field>
+        <button mat-flat-button (click)="saveResort()">Salvează</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row between">
+        <h3>Pârtii ({{ openCount() }} deschise din {{ runs().length }})</h3>
+        <span>
+          <button mat-stroked-button (click)="setAll(true)" [disabled]="!runs().length">Deschide toate</button>
+          <button mat-stroked-button (click)="setAll(false)" [disabled]="!runs().length">Închide toate</button>
+        </span>
+      </div>
+      @if (runsLoading()) { <p class="muted">Se încarcă pârtiile…</p> }
+      @else if (!r.osmSkiAreaId) { <p class="muted">Stațiunea nu este legată de un domeniu de pe hartă (osmSkiAreaId).</p> }
+      @else {
+        <table>
+          <thead><tr><th>Pârtie</th><th>Dificultate</th><th>Lungime</th><th>Deschisă</th><th>Bătută</th><th>Nocturnă</th><th>Notă</th></tr></thead>
+          <tbody>
+            @for (run of runs(); track run.id) {
+              <tr [class.closed]="!status()[run.id]?.open">
+                <td>{{ run.name || 'Fără nume (' + run.id + ')' }}</td>
+                <td><span class="swatch" [style.background]="diffColors[run.difficulty] || '#757575'"></span>{{ diffLabels[run.difficulty] || run.difficulty || '–' }}</td>
+                <td>{{ run.lengthM ? (run.lengthM | number: '1.0-0') + ' m' : '–' }}</td>
+                <td><mat-slide-toggle [checked]="!!status()[run.id]?.open" (change)="setSlope(run, { open: $event.checked })" /></td>
+                <td><mat-slide-toggle [checked]="!!status()[run.id]?.groomed" (change)="setSlope(run, { groomed: $event.checked })" /></td>
+                <td><mat-slide-toggle [checked]="!!status()[run.id]?.nightSkiing" (change)="setSlope(run, { nightSkiing: $event.checked })" /></td>
+                <td><input class="note" maxlength="120" placeholder="ex. gheață la bază" [(ngModel)]="notes[run.id]" (blur)="saveNote(run)" (keyup.enter)="saveNote(run)" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="card">
+      <h3>Rapoarte active ({{ resortReports().length }})</h3>
+      <p class="muted">Șterge rapoartele false sau depășite. Rapoartele expiră automat după 3 ore.</p>
+      @for (rep of resortReports(); track rep.id) {
+        <div class="report">
+          <span>{{ reportLabel(rep) }}@if (rep.comment) { · „{{ rep.comment }}” } <span class="muted">· ✓ {{ rep.stillValid || 0 }} ✗ {{ rep.notValid || 0 }}</span></span>
+          <button mat-button class="del" (click)="deleteReport(rep)">Șterge</button>
+        </div>
+      } @empty {
+        <p class="muted">Niciun raport activ pentru această stațiune.</p>
+      }
+    </section>
+  } @else {
+    <p>Contul nu este asociat cu o stațiune (câmpul operatorOf). Asocierea o face un administrator din pagina Admin.</p>
+  }
+</div>

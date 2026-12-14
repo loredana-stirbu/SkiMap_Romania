@@ -1,10 +1,18 @@
 .layout { display: flex; height: 100%; }
 .map { flex: 1; min-height: 400px; }
-.panel { width: 320px; padding: 12px 16px; overflow-y: auto; border-left: 1px solid #dde3ea; background: #fff; }
+.panel { width: 340px; padding: 12px 16px; overflow-y: auto; border-left: 1px solid #dde3ea; background: #fff; }
 .panel h3 { margin: 16px 0 6px; font-size: 15px; }
 .panel mat-checkbox { display: block; }
-.report { padding: 6px 8px; margin-bottom: 6px; border: 1px solid #e1e6eb; border-radius: 6px; font-size: 13px; }
+.swatch { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.report { padding: 6px 8px; margin-bottom: 6px; border: 1px solid #e1e6eb; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.report:hover { background: #f5f8fb; }
+.report .top, .report .votes { display: flex; align-items: center; gap: 6px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.right { margin-left: auto; }
+.vote { min-width: 0; padding: 0 6px; font-size: 12px; height: 26px; }
 .muted { color: #777; font-size: 13px; }
+.small { font-size: 12px; }
+.error { color: #b5475b; font-size: 13px; }
 .report-btn { width: 100%; margin: 16px 0 8px; }
 @media (max-width: 800px) {
   .layout { flex-direction: column; }

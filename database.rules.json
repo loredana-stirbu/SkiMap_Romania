@@ -2,7 +2,6 @@
   "rules": {
     ".read": false,
     ".write": false,
-
     "users": {
       ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'",
       "$uid": {
@@ -14,47 +13,120 @@
         "operatorOf": {
           ".validate": "data.val() === newData.val() || root.child('users').child(auth.uid).child('role').val() === 'admin'"
         },
-        "skillLevel": { ".validate": "newData.isString() && newData.val().matches(/^(incepator|mediu|avansat)$/)" }
+        "skillLevel": {
+          ".validate": "newData.isString() && newData.val().matches(/^(incepator|mediu|avansat)$/)"
+        }
       }
     },
-
     "resorts": {
       ".read": true,
-      ".indexOn": ["name"],
+      ".indexOn": [
+        "name"
+      ],
       "$resortId": {
-        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (root.child('users').child(auth.uid).child('role').val() === 'operator' && root.child('users').child(auth.uid).child('operatorOf').val() === $resortId))"
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (root.child('users').child(auth.uid).child('role').val() === 'operator' && root.child('users').child(auth.uid).child('operatorOf').val() === $resortId))",
+        ".validate": "newData.hasChildren(['name', 'baseLat', 'baseLon', 'isOpen'])",
+        "isOpen": {
+          ".validate": "newData.isBoolean()"
+        },
+        "snowDepthCm": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+        },
+        "schedule": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "updatedBy": {
+          ".validate": "newData.val() === auth.uid"
+        }
       }
     },
-
     "slopeStatus": {
       ".read": true,
       "$resortId": {
-        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (root.child('users').child(auth.uid).child('role').val() === 'operator' && root.child('users').child(auth.uid).child('operatorOf').val() === $resortId))"
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (root.child('users').child(auth.uid).child('role').val() === 'operator' && root.child('users').child(auth.uid).child('operatorOf').val() === $resortId))",
+        "$runId": {
+          ".validate": "newData.hasChildren(['open'])",
+          "open": {
+            ".validate": "newData.isBoolean()"
+          },
+          "groomed": {
+            ".validate": "newData.isBoolean()"
+          },
+          "nightSkiing": {
+            ".validate": "newData.isBoolean()"
+          },
+          "note": {
+            ".validate": "newData.isString() && newData.val().length <= 120"
+          },
+          "updatedBy": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     },
-
     "reports": {
       ".read": true,
-      ".indexOn": ["expiresAt", "createdAt", "resortId"],
+      ".indexOn": [
+        "expiresAt",
+        "createdAt",
+        "resortId"
+      ],
       "$reportId": {
-        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && (!root.child('users').child(auth.uid).child('lastReportAt').exists() || now - root.child('users').child(auth.uid).child('lastReportAt').val() > 300000)) || (!newData.exists() && (data.child('uid').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin' || (root.child('users').child(auth.uid).child('role').val() === 'operator' && root.child('users').child(auth.uid).child('operatorOf').val() === data.child('resortId').val()))))",
+        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && newData.parent().parent().child('rateLimit').child(auth.uid).val() === now) || (!newData.exists() && (data.child('uid').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin' || (root.child('users').child(auth.uid).child('role').val() === 'operator' && root.child('users').child(auth.uid).child('operatorOf').val() === data.child('resortId').val()))))",
         ".validate": "!newData.exists() || newData.hasChildren(['uid', 'resortId', 'type', 'crowdLevel', 'lat', 'lon', 'createdAt', 'expiresAt'])",
-        "type": { ".validate": "newData.val().matches(/^(coada|aglomeratie|zapada|pericol)$/)" },
-        "crowdLevel": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5" },
-        "lat": { ".validate": "newData.isNumber() && newData.val() >= 43 && newData.val() <= 49" },
-        "lon": { ".validate": "newData.isNumber() && newData.val() >= 20 && newData.val() <= 30" },
-        "comment": { ".validate": "newData.isString() && newData.val().length <= 200" },
-        "stillValid": { ".write": "auth != null", ".validate": "newData.isNumber()" },
-        "notValid": { ".write": "auth != null", ".validate": "newData.isNumber()" }
+        "type": {
+          ".validate": "newData.val().matches(/^(coada|aglomeratie|zapada|pericol)$/)"
+        },
+        "crowdLevel": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+        },
+        "lat": {
+          ".validate": "newData.isNumber() && newData.val() >= 43 && newData.val() <= 49"
+        },
+        "lon": {
+          ".validate": "newData.isNumber() && newData.val() >= 20 && newData.val() <= 30"
+        },
+        "comment": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "stillValid": {
+          ".write": "auth != null && data.exists() && newData.val() === data.val() + 1 && !root.child('votes').child($reportId).child(auth.uid).exists() && newData.parent().parent().parent().child('votes').child($reportId).child(auth.uid).child('value').val() === 'valid'",
+          ".validate": "newData.isNumber() && (data.exists() || newData.val() === 0)"
+        },
+        "notValid": {
+          ".write": "auth != null && data.exists() && newData.val() === data.val() + 1 && !root.child('votes').child($reportId).child(auth.uid).exists() && newData.parent().parent().parent().child('votes').child($reportId).child(auth.uid).child('value').val() === 'expirat'",
+          ".validate": "newData.isNumber() && (data.exists() || newData.val() === 0)"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now + 600000 && newData.val() >= now - 600000"
+        },
+        "expiresAt": {
+          ".validate": "newData.isNumber() && newData.val() <= newData.parent().child('createdAt').val() + 10800000"
+        },
+        "resortId": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        }
       }
     },
-
+    "rateLimit": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.val() === now && (!data.exists() || now - data.val() >= 300000)"
+      }
+    },
     "votes": {
       ".read": true,
       "$reportId": {
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid && !data.exists()",
-          ".validate": "newData.child('value').val().matches(/^(valid|expirat)$/)"
+          ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['value']) && root.child('reports').child($reportId).exists() && ((newData.child('value').val() === 'valid' && newData.parent().parent().parent().child('reports').child($reportId).child('stillValid').val() === root.child('reports').child($reportId).child('stillValid').val() + 1) || (newData.child('value').val() === 'expirat' && newData.parent().parent().parent().child('reports').child($reportId).child('notValid').val() === root.child('reports').child($reportId).child('notValid').val() + 1))"
         }
       }
     }

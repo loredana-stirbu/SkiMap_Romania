@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Auth, authState, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile } from '@angular/fire/auth';
-import { Database, objectVal, ref, set, update } from '@angular/fire/database';
+import { Database, listVal, objectVal, ref, set, update } from '@angular/fire/database';
 import { Observable, map, of, switchMap } from 'rxjs';
 import { AppUser, Role, SkillLevel } from '../models';
 
@@ -43,6 +43,11 @@ export class AuthService {
 
   updateProfileData(uid: string, data: Partial<Pick<AppUser, 'skillLevel' | 'favorites' | 'displayName'>>) {
     return update(ref(this.db, `users/${uid}`), data);
+  }
+
+  /** Toți utilizatorii – citirea e permisă de reguli doar administratorului. */
+  allUsers$(): Observable<AppUser[]> {
+    return listVal<AppUser>(ref(this.db, 'users'), { keyField: 'uid' });
   }
 
   /** Doar pentru administrator (verificat și de Security Rules). */

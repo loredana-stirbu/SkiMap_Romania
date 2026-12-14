@@ -17,7 +17,6 @@ export interface AppUser {
   skillLevel: SkillLevel;
   operatorOf?: string;
   favorites?: Record<string, boolean>;
-  lastReportAt?: number;
   createdAt: number;
 }
 
