@@ -123,7 +123,7 @@ export class HartaPage implements AfterViewInit, OnDestroy {
         { name: 'createdAt', type: 'double' },
       ],
       outFields: ['*'],
-      popupTemplate: minScale ? { title: '{label}', content: 'Aglomerație {crowdLevel}/5' } : undefined,
+      popupTemplate: minScale ? { title: '{label}', content: 'Nivel de aglomerație raportat: {crowdLevel} din 5' } : undefined,
       renderer,
     } as any);
   }
@@ -168,6 +168,9 @@ export class HartaPage implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    // Layer-ele GIS sunt partajate (GisService e singleton și le folosește și panoul operatorului).
+    // MapView.destroy() distruge și layer-ele din hartă, așa că le scoatem înainte.
+    this.view?.map?.removeMany([this.gis.skiAreasLayer, this.gis.runsLayer, this.gis.liftsLayer]);
     this.view?.destroy();
   }
 
