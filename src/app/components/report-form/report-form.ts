@@ -122,9 +122,10 @@ export class ReportForm {
       this.form.reset({ type: 'coada', crowdLevel: 3, waitMinutes: null, snowType: null, comment: '' });
       setTimeout(() => this.done.emit(), 1500);
     } catch (e: any) {
+      console.error('[ReportForm] trimiterea a eșuat', e);
       this.error.set(String(e?.code ?? e?.message ?? '').toLowerCase().includes('permission')
         ? 'Raport respins de server (limită de frecvență sau date invalide).'
-        : 'Eroare la trimitere. Încearcă din nou.');
+        : 'Eroare la trimitere: ' + (e?.message ?? e));
     } finally {
       this.busy.set(false);
     }

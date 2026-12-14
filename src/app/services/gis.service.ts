@@ -238,7 +238,10 @@ export class GisService {
         outFields: ['id', 'name'], returnGeometry: true,
       });
       for (const f of res.features) {
-        const d = geometryEngine.distance(point, f.geometry!, 'meters') as number;
+        // Datele sunt în WGS84 (grade), iar geometryEngine.distance nu poate da metri direct pe coordonate
+        // geografice: luăm punctul cel mai apropiat de pe linie și calculăm distanța geodezică (haversine).
+        const near = geometryEngine.nearestCoordinate(f.geometry!, point).coordinate as Point;
+        const d = haversineMeters(lat, lon, near.latitude ?? near.y, near.longitude ?? near.x);
         if (!best || d < best.meters) best = { id: f.attributes.id, name: f.attributes.name || '', meters: Math.round(d) };
       }
     }
@@ -249,6 +252,12 @@ export class GisService {
   async runLengthsByDifficulty(skiAreaId: string): Promise<{ id: string; difficulty: string; lengthM: number }[]> {
     return this.runsOfArea(skiAreaId);
   }
+}
+
+function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371000, rad = Math.PI / 180;
+  const a = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
 }
 
 function quote(v: string) {
