@@ -142,7 +142,14 @@ export class HartaPage implements AfterViewInit, OnDestroy {
     this.view.on('click', (e) => {
       if (this.showForm() && e.mapPoint) {
         e.stopPropagation(); // nu deschidem popup-ul când alegem poziția raportului
+        this.view.closePopup();
         this.clickedPoint.set({ lat: e.mapPoint.latitude!, lon: e.mapPoint.longitude! });
+        // marcăm pe hartă punctul ales pentru raport
+        this.view.graphics.removeAll();
+        this.view.graphics.add(new Graphic({
+          geometry: e.mapPoint,
+          symbol: { type: 'simple-marker', style: 'x', color: '#1F4E79', size: 14, outline: { color: '#1F4E79', width: 3 } } as any,
+        }));
       }
     });
 
@@ -190,6 +197,11 @@ export class HartaPage implements AfterViewInit, OnDestroy {
     if (!this.view) return;
     const lv = await this.view.whenLayerView(this.gis.runsLayer);
     lv.filter = { where: this.gis.runsWhere([...this.selected()], this.onlyOpen()) } as any;
+  }
+
+  toggleForm() {
+    this.showForm.set(!this.showForm());
+    if (!this.showForm()) { this.view?.graphics.removeAll(); this.clickedPoint.set(null); }
   }
 
   setHeatHours(h: 1 | 3) {

@@ -18,8 +18,10 @@ import { ReportType, SnowType } from '../../models';
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" class="form">
       <p class="pos">
-        @if (pos(); as p) { Poziție: {{ p.lat.toFixed(4) }}, {{ p.lon.toFixed(4) }} }
-        @else { Se caută poziția GPS… sau dați click pe hartă. }
+        <b>Dă click pe hartă, pe pârtia sau la instalația unde ești.</b><br />
+        @if (pos(); as p) {
+          {{ point() ? 'Poziție aleasă pe hartă' : 'Poziție din GPS' }}: {{ p.lat.toFixed(4) }}, {{ p.lon.toFixed(4) }}
+        } @else { Se caută poziția GPS… }
       </p>
       <mat-form-field>
         <mat-label>Tip raport</mat-label>
