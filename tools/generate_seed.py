@@ -34,6 +34,51 @@ resorts = {
     for rid, r in RESORTS.items()
 }
 
+# Rapoartele demo stau pe pârtii și la instalații (ca rapoartele reale, care trec de validarea spațială):
+# cozile la baza instalațiilor, celelalte pe pârtii. Coordonatele vin din public/data.
+DATA = OUT.parent / "public" / "data"
+
+
+def load_lines(name, key):
+    path = DATA / name
+    out = {}
+    if not path.exists():
+        return out
+    for f in json.loads(path.read_text(encoding="utf-8"))["features"]:
+        g = f["geometry"]
+        parts = g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]
+        for coords in parts:
+            if len(coords) >= 2:
+                out.setdefault(f["properties"].get("skiAreaId"), []).append((f["properties"]["id"], coords))
+    return out
+
+
+RUNS = load_lines("runs_ro.geojson", "runs")
+LIFTS = load_lines("lifts_ro.geojson", "lifts")
+
+
+def point_on_run(osm):
+    """Punct aleator pe o pârtie a domeniului (ponderat cu lungimea segmentelor)."""
+    lines = RUNS.get(osm) or []
+    if not lines:
+        return None
+    rid, coords = random.choice(lines)
+    k = random.randrange(len(coords) - 1)
+    (x1, y1), (x2, y2) = coords[k][:2], coords[k + 1][:2]
+    t = random.random()
+    return rid, y1 + t * (y2 - y1), x1 + t * (x2 - x1)
+
+
+def lift_base(osm):
+    """Stația de jos a unei instalații (primul punct al liniei, cu o abatere de câțiva metri)."""
+    lines = LIFTS.get(osm) or []
+    if not lines:
+        return None
+    lid, coords = random.choice(lines)
+    x, y = coords[0][:2]
+    return lid, y + random.uniform(-0.0002, 0.0002), x + random.uniform(-0.0002, 0.0002)
+
+
 reports = {}
 for i in range(150):
     rid = random.choices(list(RESORTS), weights=[r["busy"] for r in RESORTS.values()])[0]
@@ -41,17 +86,18 @@ for i in range(150):
     age_min = random.randint(0, 170)  # toate active (< 3 h)
     created = now_ms - age_min * 60_000
     kind = random.choices(["coada", "aglomeratie", "zapada", "pericol"], weights=[4, 4, 2, 1])[0]
+    spot = lift_base(r["osm"]) if kind == "coada" else point_on_run(r["osm"])
     crowd = max(1, min(5, round(random.gauss(2 + 2.5 * r["busy"], 0.8))))
     reports[f"demo{i:03d}"] = {
         "uid": "demo-user",
         "resortId": rid,
-        "targetId": None,
+        "targetId": spot[0] if spot else None,
         "type": kind,
         "crowdLevel": crowd,
         "waitMinutes": max(0, round(random.gauss(8 + 25 * r["busy"], 6))) if kind == "coada" else None,
         "snowType": random.choice(["pudra", "batuta", "gheata", "umeda"]) if kind == "zapada" else None,
-        "lat": round(r["baseLat"] + random.uniform(-0.012, 0.012), 6),
-        "lon": round(r["baseLon"] + random.uniform(-0.015, 0.015), 6),
+        "lat": round(spot[1] if spot else r["baseLat"] + random.uniform(-0.012, 0.012), 6),
+        "lon": round(spot[2] if spot else r["baseLon"] + random.uniform(-0.015, 0.015), 6),
         "comment": "",
         "createdAt": created,
         "expiresAt": created + 3 * 3600_000,
