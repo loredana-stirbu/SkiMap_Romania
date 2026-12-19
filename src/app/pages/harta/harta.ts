@@ -16,6 +16,7 @@ import Locate from '@arcgis/core/widgets/Locate';
 import Search from '@arcgis/core/widgets/Search';
 import Legend from '@arcgis/core/widgets/Legend';
 import Expand from '@arcgis/core/widgets/Expand';
+import * as reactiveUtils from '@arcgis/core/core/reactiveUtils';
 import { GisService } from '../../services/gis.service';
 import { ReportService, VoteValue } from '../../services/report.service';
 import { ResortService } from '../../services/resort.service';
@@ -185,7 +186,9 @@ export class HartaPage implements AfterViewInit, OnDestroy {
     this.view.when(() => this.viewReady.set(true));
     // popup-ul domeniului: datele live ale stațiunii și butonul „Du-mă acolo”
     this.gis.insightLookup = (osmId) => this.insights().find((i) => i.resort.osmSkiAreaId === osmId);
-    this.view.popup!.on('trigger-action', (ev: any) => {
+    // popup-ul hărții se creează leneș în ArcGIS 4.34, deci ascultăm prin reactiveUtils
+    // (view.popup.on direct aruncă eroare și oprea restul inițializării, inclusiv rapoartele)
+    reactiveUtils.on(() => this.view.popup, 'trigger-action', (ev: any) => {
       if (ev.action.id !== 'traseu') return;
       const osmId = this.view.popup?.selectedFeature?.attributes?.id;
       const i = this.insights().find((x) => x.resort.osmSkiAreaId === osmId);
