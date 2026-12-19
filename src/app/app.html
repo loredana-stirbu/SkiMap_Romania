@@ -1,23 +1,37 @@
-<mat-toolbar class="toolbar">
-  <a class="brand" routerLink="/harta">SkiMap România</a>
-  <nav>
-    <a mat-button routerLink="/harta" routerLinkActive="active">Hartă</a>
-    <a mat-button routerLink="/recomandari" routerLinkActive="active">Unde schiez azi?</a>
+<header class="topbar">
+  <a class="brand" routerLink="/harta" aria-label="SkiMap România – hartă">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M2 27 L12.5 9 L17 16.5 L21 11 L30 27 Z" fill="#fff" />
+      <path d="M12.5 9 L15.4 14 L13.6 13 L11.6 14.6 L10.4 12.6 Z" fill="#102A3F" />
+      <circle cx="24.5" cy="6" r="2.6" fill="var(--ice)" />
+    </svg>
+    <span class="wordmark">SkiMap<span class="ro"> România</span></span>
+  </a>
+
+  <nav aria-label="Navigare principală">
+    <a routerLink="/harta" routerLinkActive="active">Hartă</a>
+    <a routerLink="/recomandari" routerLinkActive="active">Unde schiez azi?</a>
     @if (auth.user()?.role === 'operator' || auth.user()?.role === 'admin') {
-      <a mat-button routerLink="/operator" routerLinkActive="active">Operator</a>
+      <a routerLink="/operator" routerLinkActive="active">Operator</a>
     }
     @if (auth.user()?.role === 'admin') {
-      <a mat-button routerLink="/admin" routerLinkActive="active">Admin</a>
+      <a routerLink="/admin" routerLinkActive="active">Admin</a>
     }
   </nav>
-  <span class="spacer"></span>
-  @if (auth.user(); as u) {
-    <span class="user">{{ u.displayName }} · {{ u.role }}</span>
-    <button mat-stroked-button (click)="logout()">Ieșire</button>
-  } @else {
-    <a mat-flat-button routerLink="/login">Autentificare</a>
-  }
-</mat-toolbar>
+
+  <div class="account">
+    @if (auth.user(); as u) {
+      <span class="avatar" aria-hidden="true">{{ u.displayName.charAt(0).toUpperCase() }}</span>
+      <span class="who">
+        <span class="name">{{ u.displayName }}</span>
+        <span class="role">{{ roleLabel(u.role) }}</span>
+      </span>
+      <button class="ghost" (click)="logout()">Ieșire</button>
+    } @else {
+      <a class="ghost" routerLink="/login">Intră în cont</a>
+    }
+  </div>
+</header>
 
 <main>
   <router-outlet />

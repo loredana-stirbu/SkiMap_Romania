@@ -68,6 +68,8 @@ export interface ResortScore {
   travelEstimated: boolean; // true dacă rutarea a folosit fallback-ul
   explanation: string;
   components: { p: number; a: number; c: number; z: number; t: number };
+  /** Valorile din spatele scorului, afișate pe cardul recomandării. */
+  details?: { suitableKm: number; avgWait: number | null; snowCm: number | null; reports: number };
 }
 
 /** Culorile folosite în România pentru dificultatea pârtiilor. */

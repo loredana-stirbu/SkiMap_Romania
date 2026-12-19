@@ -1,18 +1,20 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatButtonModule } from '@angular/material/button';
 import { AuthService } from './services/auth.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatToolbarModule, MatButtonModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   protected auth = inject(AuthService);
   private router = inject(Router);
+
+  roleLabel(role: string) {
+    return ({ schior: 'Schior', operator: 'Operator pârtie', admin: 'Administrator' } as Record<string, string>)[role] ?? role;
+  }
 
   async logout() {
     await this.auth.logout();

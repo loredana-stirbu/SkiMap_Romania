@@ -17,14 +17,15 @@ import { AppUser, Role } from '../../models';
   imports: [DecimalPipe, MatButtonModule, MatSelectModule],
   template: `
     <div class="wrap">
-      <h2>Administrare</h2>
+      <h1>Administrare</h1>
+      <p class="muted lead">Rolurile utilizatorilor și situația rapoartelor pe stațiuni.</p>
       @if (msg()) { <p class="ok">{{ msg() }}</p> }
       @if (error()) { <p class="error">{{ error() }}</p> }
 
       <section class="card">
         <h3>Utilizatori și roluri ({{ users().length }})</h3>
         <p class="muted">Un operator poate modifica doar stațiunea asociată. Rolurile sunt verificate și de Security Rules.</p>
-        <table>
+        <table class="data-table">
           <thead><tr><th>Nume</th><th>Email</th><th>Nivel</th><th>Rol</th><th>Stațiune (operator)</th><th></th></tr></thead>
           <tbody>
             @for (u of users(); track u.uid) {
@@ -56,7 +57,7 @@ import { AppUser, Role } from '../../models';
 
       <section class="card">
         <h3>Rapoarte active pe stațiuni</h3>
-        <table>
+        <table class="data-table">
           <thead><tr><th>Stațiune</th><th>Stare</th><th>Rapoarte active</th><th>Aglomerație medie</th><th>Coadă medie</th></tr></thead>
           <tbody>
             @for (row of perResort(); track row.id) {
@@ -73,11 +74,9 @@ import { AppUser, Role } from '../../models';
       </section>
     </div>
   `,
-  styles: `.wrap{max-width:1050px;margin:24px auto;padding:0 16px}
-    .card{background:#fff;border:1px solid #dde3ea;border-radius:10px;padding:12px 16px;margin:12px 0}
-    .card h3{margin:4px 0 8px;font-size:16px}
-    table{width:100%;border-collapse:collapse;font-size:13px}
-    th,td{border-bottom:1px solid #edf0f3;padding:6px 8px;text-align:left}th{color:#555}
+  styles: `.wrap{max-width:1050px;margin:32px auto 48px;padding:0 16px}h1{font-size:38px}.lead{margin:6px 0 8px}
+    .card{background:var(--paper);border-radius:var(--radius-l);padding:18px 20px;margin:18px 0;box-shadow:0 0 0 1px var(--frost),0 10px 26px -18px rgba(16,42,63,.45)}
+    .card h3{margin:0 0 8px;font-size:18px}
     mat-select{width:170px}.muted{color:#777;font-size:13px}.ok{color:#2e7d32}.error{color:#b5475b}`,
 })
 export class AdminPage {

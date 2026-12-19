@@ -2,9 +2,7 @@ import { AfterViewInit, Component, DestroyRef, ElementRef, OnDestroy, computed, 
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { combineLatest, switchMap } from 'rxjs';
 import ArcGISMap from '@arcgis/core/Map';
 import MapView from '@arcgis/core/views/MapView';
@@ -14,12 +12,15 @@ import Point from '@arcgis/core/geometry/Point';
 import Locate from '@arcgis/core/widgets/Locate';
 import Search from '@arcgis/core/widgets/Search';
 import Legend from '@arcgis/core/widgets/Legend';
+import Expand from '@arcgis/core/widgets/Expand';
 import { GisService } from '../../services/gis.service';
 import { ReportService, VoteValue } from '../../services/report.service';
 import { ResortService } from '../../services/resort.service';
 import { AuthService } from '../../services/auth.service';
 import { DIFFICULTY_COLORS, Report, Resort } from '../../models';
 import { ReportForm } from '../../components/report-form/report-form';
+import { ResortCard } from '../../components/resort-card/resort-card';
+import { ResortInsight, ResortInsightsService } from '../../services/resort-insights.service';
 
 const DIFFS = [
   { value: 'novice', label: 'Foarte ușoare' },
@@ -39,7 +40,7 @@ const POINTS_MIN_SCALE = 60000;
 
 @Component({
   selector: 'app-harta',
-  imports: [RouterLink, MatButtonModule, MatCheckboxModule, MatSlideToggleModule, MatButtonToggleModule, ReportForm],
+  imports: [RouterLink, MatButtonModule, MatSlideToggleModule, ReportForm, ResortCard],
   templateUrl: './harta.html',
   styleUrl: './harta.scss',
 })
@@ -65,6 +66,7 @@ export class HartaPage implements AfterViewInit, OnDestroy {
   private resortNames = signal<Record<string, string>>({});
 
   private view!: MapView;
+  protected insights = inject(ResortInsightsService).insights;
 
   constructor() {
     // voturile mele pentru rapoartele afișate (ca să nu pot vota de două ori)
@@ -131,12 +133,15 @@ export class HartaPage implements AfterViewInit, OnDestroy {
   ngAfterViewInit() {
     const map = new ArcGISMap({
       basemap: 'arcgis/topographic',
-      layers: [this.gis.skiAreasLayer, this.gis.runsLayer, this.gis.liftsLayer, this.heatLayer, this.pointsLayer],
+      layers: [this.gis.skiAreasLayer, this.gis.glowLayer, this.gis.runsLayer, this.gis.liftsLayer, this.heatLayer, this.pointsLayer],
     });
     this.view = new MapView({ container: this.mapEl().nativeElement, map, center: [25.4, 45.45], zoom: 8 });
+    // banda de stațiuni acoperă partea de jos a hărții: centrăm zoom-urile deasupra ei
+    this.view.padding = { bottom: window.innerWidth > 860 ? 220 : 170 } as any;
     this.view.ui.add(new Search({ view: this.view }), 'top-right');
     this.view.ui.add(new Locate({ view: this.view }), 'top-left');
-    this.view.ui.add(new Legend({ view: this.view, layerInfos: [{ layer: this.gis.runsLayer }, { layer: this.pointsLayer }] as any }), 'bottom-left');
+    const legend = new Legend({ view: this.view, layerInfos: [{ layer: this.gis.runsLayer }, { layer: this.pointsLayer }] as any });
+    this.view.ui.add(new Expand({ view: this.view, content: legend, expandTooltip: 'Legendă', expandIcon: 'legend' } as any), 'top-left');
 
     // click pe hartă = punct pentru un raport nou (dacă formularul e deschis)
     this.view.on('click', (e) => {
@@ -177,7 +182,8 @@ export class HartaPage implements AfterViewInit, OnDestroy {
   ngOnDestroy() {
     // Layer-ele GIS sunt partajate (GisService e singleton și le folosește și panoul operatorului).
     // MapView.destroy() distruge și layer-ele din hartă, așa că le scoatem înainte.
-    this.view?.map?.removeMany([this.gis.skiAreasLayer, this.gis.runsLayer, this.gis.liftsLayer]);
+    this.view?.map?.removeMany([this.gis.skiAreasLayer, this.gis.glowLayer, this.gis.runsLayer, this.gis.liftsLayer]);
+    this.gis.glowArea(null);
     this.view?.destroy();
   }
 
@@ -222,6 +228,17 @@ export class HartaPage implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** Hover pe cardul unei stațiuni: domeniul ei se luminează pe hartă. */
+  glow(i: ResortInsight, on: boolean) {
+    this.gis.glowArea(on ? i.resort.osmSkiAreaId ?? null : null);
+  }
+
+  async flyTo(i: ResortInsight) {
+    if (!this.view) return;
+    const ext = i.resort.osmSkiAreaId ? await this.gis.areaExtent(i.resort.osmSkiAreaId) : null;
+    this.view.goTo(ext ? ext.expand(1.6) : { center: [i.resort.baseLon, i.resort.baseLat], zoom: 13 }, { duration: 900 });
+  }
+
   goTo(r: Report) {
     this.view?.goTo({ center: [r.lon, r.lat], zoom: 15 }, { duration: 800 });
   }
@@ -239,7 +256,7 @@ export class HartaPage implements AfterViewInit, OnDestroy {
   }
 
   resortName(id: string) {
-    return this.resortNames()[id] ?? 'Alt domeniu';
+    return this.resortNames()[id] ?? this.insights().find((i) => i.resort.id === id)?.resort.name ?? 'Alt domeniu';
   }
 
   label(r: Report) {

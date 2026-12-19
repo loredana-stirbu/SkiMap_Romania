@@ -1,0 +1,92 @@
+<header class="hero" [style.background-image]="'url(' + hero.photoLarge + ')'">
+  <div class="hero-inner">
+    <h1>Unde schiez azi?</h1>
+    <p class="lead">
+      Comparăm stațiunile după pârtiile deschise pentru nivelul tău, aglomerația raportată de schiori,
+      zăpadă și drumul de la tine până acolo.
+    </p>
+
+    <div class="controls">
+      <div class="levels" role="radiogroup" aria-label="Nivelul tău">
+        @for (l of levels; track l.value) {
+          <button type="button" role="radio" [attr.aria-checked]="level() === l.value" [class.on]="level() === l.value" (click)="level.set(l.value)">
+            {{ l.label }}
+          </button>
+        }
+      </div>
+      <button mat-flat-button class="btn-beacon go" (click)="run()" [disabled]="loading()">
+        {{ loading() ? 'Calculăm…' : 'Recomandă din poziția mea' }}
+      </button>
+    </div>
+  </div>
+  <a class="hero-credit" [href]="hero.source" target="_blank" rel="noopener">Foto {{ hero.credit }}, {{ hero.license }}</a>
+  @if (loading()) { <mat-progress-bar class="progress" mode="indeterminate" /> }
+</header>
+
+<div class="content">
+  @if (message()) { <p class="message">{{ message() }}</p> }
+
+  @if (results().length) {
+    <section aria-label="Recomandări">
+      <h2 class="section-title">Recomandat pentru nivel {{ levelLabel() }}</h2>
+      <ol class="ranking">
+        @for (r of results(); track r.resort.id; let i = $index) {
+          <li class="pick" [class.first]="i === 0">
+            <div class="pick-photo">
+              @if (media[r.resort.id]; as m) { <img [src]="m.photo" [alt]="'Pârtie la ' + r.resort.name" /> }
+              <span class="rank num">{{ i + 1 }}</span>
+            </div>
+
+            <div class="pick-main">
+              <div class="pick-head">
+                <div>
+                  <h3>{{ r.resort.name }}</h3>
+                  <p class="muted">{{ travel(r.travelMinutes) }} de condus{{ r.travelEstimated ? ' (estimat)' : '' }}</p>
+                </div>
+                <div class="ring" [attr.aria-label]="'Scor ' + r.score + ' din 100'">
+                  <svg viewBox="0 0 110 110" aria-hidden="true">
+                    <circle cx="55" cy="55" r="46" class="track" />
+                    <circle cx="55" cy="55" r="46" class="value" [attr.stroke-dasharray]="arc(r.score) + ' 289'" />
+                  </svg>
+                  <span class="score num">{{ r.score }}</span>
+                </div>
+              </div>
+
+              @if (r.details; as d) {
+                <dl class="facts">
+                  <div><dt>Pârtii potrivite deschise</dt><dd class="num">{{ d.suitableKm | number: '1.1-1' }} <small>km</small></dd></div>
+                  <div><dt>Coadă medie</dt><dd class="num">{{ d.avgWait ?? '–' }} <small>{{ d.avgWait == null ? '' : 'min' }}</small></dd></div>
+                  <div><dt>Strat de zăpadă</dt><dd class="num">{{ d.snowCm ?? '–' }} <small>{{ d.snowCm == null ? '' : 'cm' }}</small></dd></div>
+                  <div><dt>Rapoarte în 3 h</dt><dd class="num">{{ d.reports }}</dd></div>
+                </dl>
+              }
+
+              <div class="factors">
+                @for (f of factors(r); track f.label) {
+                  <div class="factor" [title]="f.label + ': ' + (f.value * 100 | number: '1.0-0') + '/100, pondere ' + f.weight + '%'">
+                    <span class="f-label">{{ f.label }}</span>
+                    <span class="meter"><span [style.width.%]="f.value * 100"></span></span>
+                  </div>
+                }
+              </div>
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+
+  <section aria-label="Stațiunile monitorizate">
+    <div class="section-head">
+      <h2 class="section-title">Stațiunile din aplicație</h2>
+      <button mat-button (click)="openMap()">Vezi pe hartă</button>
+    </div>
+    <div class="grid">
+      @for (i of insights(); track i.resort.id) {
+        <app-resort-card [insight]="i" (pick)="openMap()" />
+      } @empty {
+        <p class="muted">Se încarcă stațiunile…</p>
+      }
+    </div>
+  </section>
+</div>

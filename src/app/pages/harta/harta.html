@@ -1,59 +1,94 @@
 <div class="layout">
-  <div #map class="map"></div>
+  <section class="stage">
+    <div #map class="map"></div>
+
+    @if (insights().length) {
+      <div class="strip" aria-label="Stațiunile monitorizate">
+        @for (i of insights(); track i.resort.id) {
+          <app-resort-card [insight]="i" [compact]="true" (hover)="glow(i, $event)" (pick)="flyTo(i)" />
+        }
+      </div>
+    }
+  </section>
 
   <aside class="panel">
-    <h3>Filtre pârtii</h3>
-    @for (d of diffs; track d.value) {
-      <mat-checkbox [checked]="selected().has(d.value)" (change)="toggleDiff(d.value, $event.checked)">
-        <span class="swatch" [style.background]="diffColors[d.value]"></span>{{ d.label }}
-      </mat-checkbox>
-    }
-    <mat-slide-toggle [checked]="onlyOpen()" (change)="setOnlyOpen($event.checked)">Doar pârtiile deschise</mat-slide-toggle>
-    <p class="muted small">Pârtiile închise de operatori apar estompate. Click pe o pârtie pentru starea ei.</p>
+    <section class="block">
+      <h2>Pârtii</h2>
+      <div class="pills" role="group" aria-label="Dificultate">
+        @for (d of diffs; track d.value) {
+          <button
+            type="button"
+            class="pill"
+            [class.on]="selected().has(d.value)"
+            [attr.aria-pressed]="selected().has(d.value)"
+            [style.--c]="diffColors[d.value]"
+            (click)="toggleDiff(d.value, !selected().has(d.value))"
+          >
+            <span class="piste-dot" [style.background]="diffColors[d.value]"></span>{{ d.label }}
+          </button>
+        }
+      </div>
+      <mat-slide-toggle [checked]="onlyOpen()" (change)="setOnlyOpen($event.checked)">Doar pârtiile deschise</mat-slide-toggle>
+      <p class="hint">Pârtiile închise apar estompate. Click pe o pârtie pentru starea ei.</p>
+    </section>
 
-    <h3>Heatmap aglomerație</h3>
-    <mat-button-toggle-group [value]="heatHours()" (change)="setHeatHours($event.value)">
-      <mat-button-toggle [value]="1">Ultima oră</mat-button-toggle>
-      <mat-button-toggle [value]="3">3 ore</mat-button-toggle>
-    </mat-button-toggle-group>
-
-    <button mat-flat-button class="report-btn" (click)="toggleForm()">
-      {{ showForm() ? 'Închide formularul' : '+ Raportează' }}
-    </button>
-    @if (showForm()) {
-      @if (auth.user()) {
-        <app-report-form [point]="clickedPoint()" (done)="toggleForm()" />
-      } @else {
-        <p class="muted">Pentru a trimite un raport, <a routerLink="/login" [queryParams]="{ next: '/harta' }">autentifică-te</a>.</p>
-      }
-    }
-
-    <h3>Rapoarte recente ({{ active().length }} active)</h3>
-    @if (voteError()) { <p class="error">{{ voteError() }}</p> }
-    @for (r of recent(); track r.id) {
-      <div class="report" (click)="goTo(r)" title="Arată pe hartă">
-        <div class="top">
-          <span class="dot" [style.background]="typeColor(r)"></span>
-          <b>{{ label(r) }}</b>
-          <span class="muted small right">{{ ago(r) }}</span>
-        </div>
-        <div class="muted small">{{ resortName(r.resortId) }}@if (r.comment) { · „{{ r.comment }}” }</div>
-        <div class="votes">
-          <span class="small">✓ {{ r.stillValid || 0 }} · ✗ {{ r.notValid || 0 }}</span>
-          @if (auth.user(); as u) {
-            @if (myVotes()[r.id!]; as v) {
-              <span class="muted small right">ai votat {{ v === 'valid' ? '„încă valabil”' : '„nu mai e valabil”' }}</span>
-            } @else if (r.uid !== u.uid) {
-              <span class="right">
-                <button mat-button class="vote" (click)="vote(r, 'valid', $event)">Încă valabil</button>
-                <button mat-button class="vote" (click)="vote(r, 'expirat', $event)">Nu mai e</button>
-              </span>
-            }
-          }
+    <section class="block">
+      <div class="row-between">
+        <h2>Aglomerație</h2>
+        <div class="seg" role="group" aria-label="Interval heatmap">
+          <button type="button" [class.on]="heatHours() === 1" (click)="setHeatHours(1)">Ultima oră</button>
+          <button type="button" [class.on]="heatHours() === 3" (click)="setHeatHours(3)">3 ore</button>
         </div>
       </div>
-    } @empty {
-      <p class="muted">Niciun raport activ.</p>
-    }
+
+      <button mat-flat-button class="btn-beacon report-btn" (click)="toggleForm()">
+        {{ showForm() ? 'Închide formularul' : 'Raportează de pe pârtie' }}
+      </button>
+      @if (showForm()) {
+        @if (auth.user()) {
+          <app-report-form [point]="clickedPoint()" (done)="toggleForm()" />
+        } @else {
+          <p class="hint">Pentru a trimite un raport, <a routerLink="/login" [queryParams]="{ next: '/harta' }">intră în cont</a>.</p>
+        }
+      }
+    </section>
+
+    <section class="block feed">
+      <div class="row-between">
+        <h2>Rapoarte recente</h2>
+        <span class="count num">{{ active().length }} active</span>
+      </div>
+      @if (voteError()) { <p class="error">{{ voteError() }}</p> }
+      @for (r of recent(); track r.id) {
+        <article class="report" [style.--t]="typeColor(r)" (click)="goTo(r)" tabindex="0" (keydown.enter)="goTo(r)" title="Arată pe hartă">
+          <header>
+            <span class="type">{{ label(r) }}</span>
+            <time class="muted">{{ ago(r) }}</time>
+          </header>
+          <p class="where">{{ resortName(r.resortId) }}</p>
+          @if (r.comment) { <p class="comment">„{{ r.comment }}”</p> }
+          <footer>
+            <span class="tally num" title="Confirmări / infirmări">
+              <span class="yes">✓ {{ r.stillValid || 0 }}</span>
+              <span class="no">✗ {{ r.notValid || 0 }}</span>
+            </span>
+            @if (auth.user(); as u) {
+              @if (myVotes()[r.id!]; as v) {
+                <span class="muted voted">Ai votat {{ v === 'valid' ? '„încă valabil”' : '„nu mai e valabil”' }}</span>
+              } @else if (r.uid !== u.uid) {
+                <span class="vote-group">
+                  <button type="button" class="vote" (click)="vote(r, 'valid', $event)">Încă valabil</button>
+                  <button type="button" class="vote" (click)="vote(r, 'expirat', $event)">Nu mai e</button>
+                </span>
+              } @else {
+                <span class="muted voted">Raportul tău</span>
+              }
+            }
+          </footer>
+        </article>
+      } @empty {
+        <p class="hint">Niciun raport în ultimele 3 ore. Fii primul care raportează de pe pârtie.</p>
+      }
+    </section>
   </aside>
 </div>

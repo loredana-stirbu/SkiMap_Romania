@@ -1,5 +1,8 @@
 import { Injectable } from '@angular/core';
 import GeoJSONLayer from '@arcgis/core/layers/GeoJSONLayer';
+import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer';
+import Graphic from '@arcgis/core/Graphic';
+import type Geometry from '@arcgis/core/geometry/Geometry';
 import FeatureEffect from '@arcgis/core/layers/support/FeatureEffect';
 import FeatureFilter from '@arcgis/core/layers/support/FeatureFilter';
 import Point from '@arcgis/core/geometry/Point';
@@ -110,6 +113,40 @@ export class GisService {
       symbol: { type: 'simple-line', color: '#333333', width: 1.5, style: 'short-dot' },
     } as any,
   });
+
+  /** Strat pentru „glow”-ul domeniului evidențiat (hover pe cardul unei stațiuni). */
+  readonly glowLayer = new GraphicsLayer({ title: 'Evidențiere', listMode: 'hide' } as any);
+  private areaGeometry = new Map<string, Geometry>();
+
+  /** Evidențiază conturul unui domeniu cu un halou de gheață; null = șterge evidențierea. */
+  async glowArea(skiAreaId: string | null) {
+    this.glowLayer.removeAll();
+    if (!skiAreaId) return;
+    let geom = this.areaGeometry.get(skiAreaId);
+    if (!geom) {
+      const res = await this.skiAreasLayer.queryFeatures({ where: `id = ${quote(skiAreaId)}`, returnGeometry: true, outFields: ['id'] });
+      geom = res.features[0]?.geometry ?? undefined;
+      if (!geom) return;
+      this.areaGeometry.set(skiAreaId, geom);
+    }
+    this.glowLayer.removeAll();
+    this.glowLayer.addMany([
+      new Graphic({ geometry: geom, symbol: { type: 'simple-fill', color: [99, 210, 255, 0.12], outline: { color: [99, 210, 255, 0.22], width: 14 } } as any }),
+      new Graphic({ geometry: geom, symbol: { type: 'simple-fill', color: [0, 0, 0, 0], outline: { color: [99, 210, 255, 0.45], width: 7 } } as any }),
+      new Graphic({ geometry: geom, symbol: { type: 'simple-fill', color: [0, 0, 0, 0], outline: { color: [210, 245, 255, 1], width: 2 } } as any }),
+    ]);
+  }
+
+  /** Extinderea unui domeniu, pentru „zoom pe stațiune”. */
+  async areaExtent(skiAreaId: string) {
+    const res = await this.skiAreasLayer.queryExtent({ where: `id = ${quote(skiAreaId)}` });
+    return res.extent;
+  }
+
+  /** Numărul de instalații pe cablu dintr-un domeniu. */
+  liftCount(skiAreaId: string): Promise<number> {
+    return this.liftsLayer.queryFeatureCount({ where: `skiAreaId = ${quote(skiAreaId)}` });
+  }
 
   /** Actualizat de pagina hărții la fiecare schimbare din Firebase (/resorts și /slopeStatus). */
   setLiveData(resorts: Resort[], status: Record<string, Record<string, SlopeStatus>>) {

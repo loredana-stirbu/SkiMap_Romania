@@ -1,22 +1,34 @@
-<div class="wrap">
-  <div class="head">
-    <h2>Panou operator</h2>
+<header class="op-hero" [style.background-image]="media() ? 'url(' + media()!.photoLarge + ')' : null">
+  <div class="op-hero-inner">
+    <div>
+      <p class="kicker">Panou operator</p>
+      <h1>{{ resort()?.name ?? 'Fără stațiune' }}</h1>
+      @if (resort(); as r) {
+        <p class="summary">
+          <span class="state" [class.off]="!r.isOpen">{{ r.isOpen ? 'Deschisă' : 'Închisă' }}</span>
+          <span>{{ openCount() }} din {{ runs().length }} pârtii deschise</span>
+          <span>{{ resortReports().length }} rapoarte active</span>
+        </p>
+      }
+    </div>
     @if (isAdmin()) {
-      <mat-form-field class="pick" subscriptSizing="dynamic">
-        <mat-label>Stațiune (admin)</mat-label>
+      <mat-form-field class="pick" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Stațiune</mat-label>
         <mat-select [value]="resortId()" (selectionChange)="adminChoice.set($event.value)">
           @for (r of allResorts(); track r.id) { <mat-option [value]="r.id">{{ r.name }}</mat-option> }
         </mat-select>
       </mat-form-field>
     }
   </div>
+</header>
 
+<div class="wrap">
   @if (saved()) { <p class="ok">{{ saved() }}</p> }
   @if (error()) { <p class="error">{{ error() }}</p> }
 
   @if (resort(); as r) {
     <section class="card">
-      <h3>{{ r.name }}</h3>
+      <h3>Stațiunea</h3>
       <div class="row">
         <mat-slide-toggle [(ngModel)]="form.isOpen">Stațiunea este deschisă</mat-slide-toggle>
         <mat-form-field subscriptSizing="dynamic" class="num">
@@ -42,13 +54,13 @@
       @if (runsLoading()) { <p class="muted">Se încarcă pârtiile…</p> }
       @else if (!r.osmSkiAreaId) { <p class="muted">Stațiunea nu este legată de un domeniu de pe hartă (osmSkiAreaId).</p> }
       @else {
-        <table>
+        <table class="data-table">
           <thead><tr><th>Pârtie</th><th>Dificultate</th><th>Lungime</th><th>Deschisă</th><th>Bătută</th><th>Nocturnă</th><th>Notă</th></tr></thead>
           <tbody>
             @for (run of runs(); track run.id) {
               <tr [class.closed]="!status()[run.id]?.open">
                 <td>{{ run.name || 'Fără nume (' + run.id + ')' }}</td>
-                <td><span class="swatch" [style.background]="diffColors[run.difficulty] || '#757575'"></span>{{ diffLabels[run.difficulty] || run.difficulty || '–' }}</td>
+                <td><span class="piste-dot" [style.background]="diffColors[run.difficulty] || '#757575'"></span> {{ diffLabels[run.difficulty] || run.difficulty || '–' }}</td>
                 <td>{{ run.lengthM ? (run.lengthM | number: '1.0-0') + ' m' : '–' }}</td>
                 <td><mat-slide-toggle [checked]="!!status()[run.id]?.open" (change)="setSlope(run, { open: $event.checked })" /></td>
                 <td><mat-slide-toggle [checked]="!!status()[run.id]?.groomed" (change)="setSlope(run, { groomed: $event.checked })" /></td>

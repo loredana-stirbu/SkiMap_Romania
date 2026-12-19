@@ -73,7 +73,8 @@ export class SkiScoreService {
           `${resort.snowDepthCm ?? snow.snowDepthCm ?? '?'} cm de zăpadă`,
           `${Math.floor(trip.minutes / 60)} h ${trip.minutes % 60} min de drum${trip.estimated ? ' (estimat)' : ''}`,
         ].join(' · ');
-        return { resort, score, components, travelMinutes: trip.minutes, travelEstimated: trip.estimated, explanation } as ResortScore;
+        const details = { suitableKm: lengthM / 1000, avgWait, snowCm: resort.snowDepthCm ?? snow.snowDepthCm ?? null, reports: rs.length };
+        return { resort, score, components, details, travelMinutes: trip.minutes, travelEstimated: trip.estimated, explanation } as ResortScore;
       }),
     );
     return scored.sort((a, b) => b.score - a.score).slice(0, top);

@@ -1,2 +1,107 @@
+/*
+ * SkiMap România – sistemul vizual.
+ * Paleta pornește de la muntele noaptea: albastru de ghețar, zăpadă, gheață luminată
+ * (glow-ul) și portocaliul Salvamont pentru acțiunea principală (raportul).
+ * Culorile pârtiilor (verde/albastru/roșu/negru) sunt rezervate datelor.
+ */
+:root {
+  --night: #102a3f;
+  --night-2: #1b3d58;
+  --night-3: #2a5576;
+  --snow: #f3f7fa;
+  --paper: #ffffff;
+  --frost: #d8e4ed;
+  --mist: #6d8396;
+  --ink: #0f2233;
+  --ice: #63d2ff;
+  --ice-soft: rgba(99, 210, 255, 0.18);
+  --beacon: #ff6b3d;
+  --beacon-deep: #e2522a;
+  --ok: #2fbf71;
+  --danger: #d6455d;
+
+  --font-display: 'Archivo Variable', 'Arial Narrow', sans-serif;
+  --font-body: 'Figtree Variable', system-ui, sans-serif;
+
+  --radius-s: 6px;
+  --radius-m: 12px;
+  --radius-l: 20px;
+  --shadow-1: 0 1px 2px rgba(16, 42, 63, 0.08), 0 4px 14px rgba(16, 42, 63, 0.08);
+  --glow: 0 0 0 1px rgba(99, 210, 255, 0.55), 0 0 24px rgba(99, 210, 255, 0.45);
+
+  /* Angular Material (M3) – culori și fonturi */
+  --mat-sys-primary: var(--night-2);
+  --mat-sys-on-primary: #fff;
+  --mat-sys-primary-container: #d7ecfa;
+  --mat-sys-secondary-container: #d7ecfa;
+  --mat-sys-on-secondary-container: var(--night);
+  --mat-sys-surface: var(--paper);
+  --mat-sys-surface-container: var(--paper);
+  --mat-sys-surface-container-high: #eef4f8;
+  --mat-sys-surface-container-highest: #e8f0f6;
+  --mat-sys-outline: #9fb3c3;
+  --mat-sys-outline-variant: var(--frost);
+  --mat-sys-error: var(--danger);
+}
+
+:root {
+  @each $role in display, headline, title, body, label {
+    @each $size in large, medium, small {
+      --mat-sys-#{$role}-#{$size}-font: var(--font-body);
+    }
+  }
+}
+
 html, body { height: 100%; margin: 0; }
-body { font-family: Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f4f6f9; }
+body {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--snow);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .display {
+  font-family: var(--font-display);
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  margin: 0;
+}
+h1 { font-size: clamp(30px, 4vw, 46px); font-weight: 800; font-stretch: 122%; }
+h2 { font-size: 24px; font-weight: 750; }
+h3 { font-size: 17px; font-weight: 700; }
+
+a { color: var(--night-3); }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--mist); }
+
+:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+
+/* Butonul principal (raport): portocaliul Salvamont */
+.btn-beacon.mat-mdc-unelevated-button:not(:disabled) {
+  --mat-button-filled-container-color: var(--beacon);
+  --mat-button-filled-label-text-color: #fff;
+  box-shadow: 0 6px 18px rgba(255, 107, 61, 0.35);
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.btn-beacon.mat-mdc-unelevated-button:not(:disabled):hover { box-shadow: 0 8px 26px rgba(255, 107, 61, 0.55); transform: translateY(-1px); }
+
+/* Pilula pentru culoarea pârtiei (folosită în filtre, tabele, carduri) */
+.piste-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; transform: rotate(45deg); flex: none; }
+
+/* Tabelele din Operator / Admin */
+.data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.data-table th { text-align: left; font-weight: 600; color: var(--mist); font-size: 12.5px; padding: 8px 10px; border-bottom: 1px solid var(--frost); }
+.data-table td { padding: 8px 10px; border-bottom: 1px solid #edf2f6; }
+.data-table tbody tr { transition: background 0.15s; }
+.data-table tbody tr:hover { background: #f4f9fc; }
+
+/* Popup-urile ArcGIS în fonturile aplicației */
+.esri-widget, .esri-popup, .esri-legend { font-family: var(--font-body) !important; }
+.esri-popup__header-title, .esri-features__heading { font-family: var(--font-display) !important; font-stretch: 112%; font-weight: 700 !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

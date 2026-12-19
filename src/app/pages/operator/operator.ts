@@ -13,6 +13,7 @@ import { ResortService } from '../../services/resort.service';
 import { ReportService } from '../../services/report.service';
 import { DIFFICULTY_LABELS, GisService, RunInfo } from '../../services/gis.service';
 import { DIFFICULTY_COLORS, Report, SlopeStatus } from '../../models';
+import { RESORT_MEDIA } from '../../data/resort-media';
 
 const TYPE_LABELS: Record<string, string> = { coada: 'Coadă', aglomeratie: 'Aglomerație', zapada: 'Zăpadă', pericol: 'Pericol' };
 
@@ -46,6 +47,7 @@ export class OperatorPage {
   protected adminChoice = signal<string | null>(null);
   protected resortId = computed(() => (this.isAdmin() ? this.adminChoice() ?? this.allResorts()[0]?.id ?? null : this.user()?.operatorOf ?? null));
   protected resort = computed(() => this.allResorts().find((r) => r.id === this.resortId()) ?? null);
+  protected media = computed(() => (this.resortId() ? RESORT_MEDIA[this.resortId()!] : undefined));
 
   protected runs = signal<RunInfo[]>([]);
   protected runsLoading = signal(false);
