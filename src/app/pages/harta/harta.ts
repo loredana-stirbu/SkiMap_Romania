@@ -25,6 +25,7 @@ import { ReportForm } from '../../components/report-form/report-form';
 import { ResortCard } from '../../components/resort-card/resort-card';
 import { ResortInsight, ResortInsightsService } from '../../services/resort-insights.service';
 import { RoutingService } from '../../services/routing.service';
+import { reportPopup } from '../../services/map-popups';
 
 const DIFFS = [
   { value: 'novice', label: 'Foarte ușoare' },
@@ -160,7 +161,15 @@ export class HartaPage implements AfterViewInit, OnDestroy {
         { name: 'createdAt', type: 'double' },
       ],
       outFields: ['*'],
-      popupTemplate: minScale ? { title: '{label}', content: 'Nivel de aglomerație raportat: {crowdLevel} din 5' } : undefined,
+      popupTemplate: minScale
+        ? {
+            title: '{label}',
+            content: (e: any) => {
+              const r = this.active().find((x) => x.id === e.graphic.attributes.reportId);
+              return r ? reportPopup(r, this.resortName(r.resortId)) : 'Raportul a expirat.';
+            },
+          }
+        : undefined,
       renderer,
     } as any);
   }
@@ -174,6 +183,14 @@ export class HartaPage implements AfterViewInit, OnDestroy {
     // banda de stațiuni acoperă partea de jos a hărții: centrăm zoom-urile deasupra ei
     this.view.padding = { bottom: window.innerWidth > 860 ? 260 : 200 } as any;
     this.view.when(() => this.viewReady.set(true));
+    // popup-ul domeniului: datele live ale stațiunii și butonul „Du-mă acolo”
+    this.gis.insightLookup = (osmId) => this.insights().find((i) => i.resort.osmSkiAreaId === osmId);
+    this.view.popup!.on('trigger-action', (ev: any) => {
+      if (ev.action.id !== 'traseu') return;
+      const osmId = this.view.popup?.selectedFeature?.attributes?.id;
+      const i = this.insights().find((x) => x.resort.osmSkiAreaId === osmId);
+      if (i) { this.view.closePopup(); this.navigateTo(i); }
+    });
     this.view.ui.add(new Search({ view: this.view }), 'top-right');
     this.view.ui.add(new Locate({ view: this.view }), 'top-left');
     const legend = new Legend({ view: this.view, layerInfos: [{ layer: this.gis.runsLayer }, { layer: this.pointsLayer }] as any });

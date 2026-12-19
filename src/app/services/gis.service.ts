@@ -8,29 +8,12 @@ import FeatureFilter from '@arcgis/core/layers/support/FeatureFilter';
 import Point from '@arcgis/core/geometry/Point';
 import * as geometryEngine from '@arcgis/core/geometry/geometryEngine';
 import { DIFFICULTY_COLORS, Resort, SlopeStatus } from '../models';
+import { DIFFICULTY_LABELS, areaPopup, liftPopup, runPopup } from './map-popups';
+import type { ResortInsight } from './resort-insights.service';
+import { CATEGORY_PHOTOS } from '../data/category-media';
 import { environment } from '../../environments/environment';
 
-export const DIFFICULTY_LABELS: Record<string, string> = {
-  novice: 'Foarte ușoară',
-  easy: 'Ușoară',
-  intermediate: 'Medie',
-  advanced: 'Dificilă',
-  expert: 'Foarte dificilă',
-  freeride: 'Freeride',
-};
-
-const LIFT_LABELS: Record<string, string> = {
-  cable_car: 'Telecabină',
-  gondola: 'Telegondolă',
-  mixed_lift: 'Instalație mixtă',
-  chair_lift: 'Telescaun',
-  drag_lift: 'Teleschi',
-  't-bar': 'Teleschi (T-bar)',
-  'j-bar': 'Teleschi (J-bar)',
-  platter: 'Teleschi (taler)',
-  rope_tow: 'Teleschi cu coardă',
-  magic_carpet: 'Bandă rulantă',
-};
+export { DIFFICULTY_LABELS } from './map-popups';
 
 export interface RunInfo {
   id: string;
@@ -42,11 +25,6 @@ export interface RunInfo {
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-const ago = (t?: number) => {
-  if (!t) return '';
-  const min = Math.round((Date.now() - t) / 60000);
-  return min < 60 ? `acum ${min} min` : min < 1440 ? `acum ${Math.round(min / 60)} h` : new Date(t).toLocaleDateString('ro-RO');
-};
 
 /**
  * Layer-ele GIS (GeoJSON din public/data) și interogările spațiale.
@@ -59,12 +37,19 @@ export class GisService {
   /** Starea live a pârtiilor (runId → stare) și stațiunea din /resorts pentru fiecare domeniu OSM. */
   private statusByRun = new Map<string, SlopeStatus>();
   private resortBySkiArea = new Map<string, Resort>();
+  /** Setat de pagina hărții: datele live ale stațiunii pentru un domeniu OSM (popup-ul domeniului). */
+  insightLookup: (skiAreaId: string) => ResortInsight | undefined = () => undefined;
 
   readonly skiAreasLayer = new GeoJSONLayer({
     url: environment.data.skiAreas,
     title: 'Domenii schiabile',
     outFields: ['*'],
-    popupTemplate: { title: '{name}', content: (e: any) => this.skiAreaPopup(e.graphic.attributes), outFields: ['*'] } as any,
+    popupTemplate: {
+      title: '{name}',
+      content: (e: any) => areaPopup(e.graphic.attributes, this.insightLookup(e.graphic.attributes.id), { url: CATEGORY_PHOTOS.zapada.url }),
+      outFields: ['*'],
+      actions: [{ id: 'traseu', title: 'Du-mă acolo', className: 'esri-icon-directions' }],
+    } as any,
     renderer: {
       type: 'simple',
       symbol: { type: 'simple-fill', color: [31, 78, 121, 0.08], outline: { color: [31, 78, 121, 0.7], width: 1.2 } },
@@ -82,7 +67,7 @@ export class GisService {
     url: environment.data.runs,
     title: 'Pârtii',
     outFields: ['*'],
-    popupTemplate: { title: (e: any) => esc(e.graphic.attributes.name || 'Pârtie fără nume'), content: (e: any) => this.runPopup(e.graphic.attributes), outFields: ['*'] } as any,
+    popupTemplate: { title: (e: any) => esc(e.graphic.attributes.name || 'Pârtie fără nume'), content: (e: any) => runPopup(e.graphic.attributes, this.statusByRun.get(e.graphic.attributes.id)), outFields: ['*'] } as any,
     renderer: {
       type: 'unique-value',
       field: 'difficulty',
@@ -102,10 +87,7 @@ export class GisService {
     outFields: ['*'],
     popupTemplate: {
       title: (e: any) => esc(e.graphic.attributes.name || 'Instalație pe cablu'),
-      content: (e: any) => {
-        const a = e.graphic.attributes;
-        return `Tip: ${esc(LIFT_LABELS[a.liftType] ?? a.liftType ?? '–')}` + (a.capacity ? `<br>Capacitate: ${esc(a.capacity)} pers./oră` : '');
-      },
+      content: (e: any) => liftPopup(e.graphic.attributes),
       outFields: ['*'],
     } as any,
     renderer: {
@@ -194,47 +176,6 @@ export class GisService {
       parts.push(open.length ? `id IN (${open.map(quote).join(',')})` : '1=0');
     }
     return parts.join(' AND ');
-  }
-
-  private runPopup(a: any): string {
-    const s = this.statusByRun.get(a.id);
-    const rows = [
-      `<b>Dificultate:</b> ${esc(DIFFICULTY_LABELS[a.difficulty] ?? a.difficulty ?? 'necunoscută')}`,
-      a.lengthM ? `<b>Lungime:</b> ${Math.round(a.lengthM)} m` : '',
-    ];
-    if (s) {
-      rows.push(
-        `<b>Stare:</b> ${s.open ? '🟢 deschisă' : '🔴 închisă'}${s.groomed ? ' · bătută' : ''}${s.nightSkiing ? ' · nocturnă' : ''}`,
-        s.note ? `<b>Notă operator:</b> ${esc(s.note)}` : '',
-        `<span style="color:#777;font-size:12px">Actualizat ${ago(s.updatedAt)}</span>`,
-      );
-    } else {
-      rows.push('<span style="color:#777">Stare necunoscută – stațiunea nu are încă operator în aplicație.</span>');
-    }
-    return rows.filter(Boolean).join('<br>');
-  }
-
-  private skiAreaPopup(a: any): string {
-    const r = this.resortBySkiArea.get(a.id);
-    if (!r) return 'Domeniu schiabil (date OpenStreetMap). Starea pârtiilor nu este administrată în aplicație.';
-    const runs = [...this.statusByRun.values()];
-    return [
-      `<b>${esc(r.name)}</b> · ${r.isOpen ? '🟢 deschisă' : '🔴 închisă'}`,
-      r.snowDepthCm != null ? `<b>Strat de zăpadă:</b> ${r.snowDepthCm} cm` : '',
-      r.schedule ? `<b>Program:</b> ${esc(r.schedule)}` : '',
-      runs.length ? `<b>Pârtii cu stare:</b> ${this.countOpen(r)} deschise` : '',
-      r.updatedAt ? `<span style="color:#777;font-size:12px">Actualizat ${ago(r.updatedAt)}</span>` : '',
-    ]
-      .filter(Boolean)
-      .join('<br>');
-  }
-
-  private countOpen(r: Resort): string {
-    // pârtiile stațiunii le știm doar după skiAreaId; numărăm din cache-ul de interogări
-    const ids = this.runIdsByArea.get(r.osmSkiAreaId!);
-    if (!ids) return '…';
-    const open = ids.filter((id) => this.statusByRun.get(id)?.open).length;
-    return `${open} din ${ids.length}`;
   }
 
   private runIdsByArea = new Map<string, string[]>();

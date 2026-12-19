@@ -109,4 +109,21 @@ Fotografiile stațiunilor sunt de pe Wikimedia Commons, cu licențe libere:
 - Straja – „Straja, Lupeni, Romania (Unsplash).jpg”, Vlad Fara, CC0
 - Antet și login – „Ski on Sun Valley – Bucegi Mountain – panoramio.jpg”, florin_glontaru, CC BY 3.0
 
-Sursele exacte sunt în `src/app/data/resort-media.ts`.
+Fotografiile din popup-urile hărții (Wikimedia Commons):
+
+- Coadă – „WAITING TO BOARD THE GONDOLA FOR THE RIDE UP LIONSHEAD MOUNTAIN - NARA - 554243.jpg”, Ron Hoffman (NARA), Domeniu public
+- Aglomerație – „Perfect North Slopes- III (3245557441).jpg”, Serge Melki, CC BY 2.0
+- Zăpadă pudră – „Skiing powder snow Chamonix.JPG”, Webwizzard, CC BY-SA 4.0
+- Pârtie bătută – „Corduroy piste created by piste basher-snow groomer.jpg”, Iainmski, CC BY-SA 4.0
+- Zăpadă (general) – „Looking down Black Bear (3075769292).jpg”, Rudi Riet, CC BY-SA 2.0
+- Pericol – „Avalanche danger sign (Unsplash).jpg”, Nicolas Cool, CC0
+- Pârtie foarte ușoară – „Ski school children skiing in front of bar Le Village Igloo, La Rosière, 2024.jpg”, DimiTalen, CC0
+- Pârtie albastră – „Schwarzenberg-Boedele-Skiing sign blue Route 3-01ASD.jpg”, Asurnipal, CC BY-SA 4.0
+- Pârtie roșie – „Piste Rouge sous la Cime de Caron à Val Thorens (février 2024).JPG”, Florian Pépellin, CC BY-SA 4.0
+- Pârtie neagră – „Mt Baker Ski Area Chair 5 and Gabl's run.jpg”, SherpardH1239a, CC0
+- Freeride – „Telemark skiing - Pyrenees.jpg”, timuzapata, CC BY-SA 2.0 FR
+- Telegondolă – „Voss Gondol Aerial gondola passenger lift (taubane) Summit station top terminal at the Hanguren Hangurstoppen mountain 820 m Cableway Cabin Ski resort Snow etc Voss Norway 2019-11-20 DSC00709.jpg”, Wolfmann, CC BY-SA 4.0
+- Telescaun – „Ski resort, Soelden (P1032646).jpg”, Matti Blume, CC BY-SA 4.0
+- Teleschi – „Schöngrabenlift 26402.JPG”, Michael Wolf, CC BY-SA 3.0
+
+Sursele exacte sunt în `src/app/data/resort-media.ts` și `src/app/data/category-media.ts`.

@@ -38,6 +38,21 @@ export interface ResortInsight {
   lastReportAt: number | null;
 }
 
+/**
+ * „Condiții azi”, de la 1 la 5 stele (din jumătate în jumătate), calculat din datele live:
+ * pârtii deschise 40%, aglomerație 25%, zăpadă 20%, cozi 15%. Nu sunt recenzii ale utilizatorilor.
+ */
+export function conditionsStars(i: ResortInsight): number | null {
+  if (!i.resort.isOpen) return null;
+  const runs = i.stats?.runs ?? 0;
+  const open = runs ? i.openRuns / runs : 0.5;
+  const snow = Math.min((i.resort.snowDepthCm ?? 40) / 100, 1);
+  const crowd = i.crowd == null ? 0.6 : 1 - (i.crowd - 1) / 4;
+  const wait = i.wait == null ? 0.6 : Math.max(0, 1 - i.wait / 40);
+  const score = 0.4 * open + 0.25 * crowd + 0.2 * snow + 0.15 * wait;
+  return Math.max(1, Math.min(5, Math.round(score * 10) / 2));
+}
+
 /** Eticheta și culoarea „glow”-ului pentru nivelul de aglomerație. */
 export function crowdTone(crowd: number | null): { label: string; color: string; rgb: string } {
   if (crowd == null) return { label: 'Fără rapoarte recente', color: '#9fb3c3', rgb: '159, 179, 195' };

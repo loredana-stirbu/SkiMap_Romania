@@ -1,6 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { PISTE_GROUPS, ResortInsight, crowdTone } from '../../services/resort-insights.service';
+import { PISTE_GROUPS, ResortInsight, conditionsStars, crowdTone } from '../../services/resort-insights.service';
 
 /**
  * Cardul unei stațiuni: fotografie, starea live și compoziția pârtiilor.
@@ -37,6 +37,14 @@ import { PISTE_GROUPS, ResortInsight, crowdTone } from '../../services/resort-in
       </div>
 
       <div class="body">
+        @if (rating() != null) {
+          <p class="rating" title="Calculat din pârtiile deschise, aglomerație, zăpadă și cozi">
+            <span class="sm-stars">
+              @for (n of [1, 2, 3, 4, 5]; track n) { <i [class.full]="rating()! >= n" [class.half]="rating()! >= n - 0.5 && rating()! < n"></i> }
+            </span>
+            <b>{{ rating()!.toString().replace('.', ',') }}</b><span>condiții azi</span>
+          </p>
+        }
         <div class="bar" role="img" [attr.aria-label]="barLabel()">
           @for (g of groups(); track g.key) {
             <span [style.flex-grow]="g.km" [style.background]="g.color" [title]="g.label + ': ' + (g.km | number: '1.1-1') + ' km'"></span>
@@ -93,6 +101,7 @@ export class ResortCard {
   navigate = output<void>();
 
   protected tone = computed(() => crowdTone(this.insight().crowd));
+  protected rating = computed(() => conditionsStars(this.insight()));
 
   protected groups = computed(() => {
     const km = this.insight().stats?.kmByGroup;
