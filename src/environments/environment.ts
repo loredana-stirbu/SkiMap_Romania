@@ -24,6 +24,8 @@ export const environment = {
     runs: 'data/runs_ro.geojson',
     lifts: 'data/lifts_ro.geojson',
   },
+  /** Asistentul de pârtie (Firebase AI Logic, Gemini Developer API – nivelul gratuit). */
+  assistant: { model: 'gemini-3.5-flash-lite', fallbackModel: 'gemini-3.8-flash' },
   reports: {
     ttlHours: 3,
     rateLimitMinutes: 5,

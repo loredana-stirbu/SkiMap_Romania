@@ -77,6 +77,8 @@ export class HartaPage implements AfterViewInit, OnDestroy {
   /** ?route=<resortId>&from=<lat,lon> – venit din „Du-mă acolo”. */
   route = input<string>();
   from = input<string>();
+  /** ?focus=<resortId> – zoom pe stațiune (din asistent). */
+  focus = input<string>();
 
   /** Traseul afișat: spre ce stațiune, cât durează, câți km. */
   protected trip = signal<{ name: string; minutes: number; km: number | null; estimated: boolean } | null>(null);
@@ -92,6 +94,14 @@ export class HartaPage implements AfterViewInit, OnDestroy {
       const resort = this.insights().find((i) => i.resort.id === id)?.resort;
       if (!id || !ready || !resort) return;
       untracked(() => this.startRoute(resort.id, this.from()));
+    });
+    effect(() => {
+      const id = this.focus();
+      const ready = this.viewReady();
+      const i = this.insights().find((x) => x.resort.id === id);
+      if (!id || !ready || !i || this.lastFocused === id) return;
+      this.lastFocused = id;
+      untracked(() => { this.flyTo(i); this.gis.glowArea(i.resort.osmSkiAreaId ?? null); });
     });
 
     // voturile mele pentru rapoartele afișate (ca să nu pot vota de două ori)
@@ -266,6 +276,7 @@ export class HartaPage implements AfterViewInit, OnDestroy {
   }
 
   private lastRouted = '';
+  private lastFocused = '';
 
   /** Desenează traseul de la utilizator (parametrul from sau GPS) până la baza stațiunii. */
   async startRoute(resortId: string, from?: string) {
