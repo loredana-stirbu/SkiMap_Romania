@@ -25,6 +25,15 @@ RESORTS = {
     "predeal": {"osm": "w1587490396", "name": "Predeal – Clăbucet", "baseLat": 45.5000, "baseLon": 25.5790, "snowDepthCm": 40, "busy": 0.6},
     "azuga": {"osm": "w1335350892", "name": "Azuga", "baseLat": 45.4420, "baseLon": 25.5500, "snowDepthCm": 45, "busy": 0.5},
     "straja": {"osm": "w262401139", "name": "Straja", "baseLat": 45.3270, "baseLon": 23.2000, "snowDepthCm": 80, "busy": 0.3},
+    # extinderea din decembrie: domeniile mari din OpenStreetMap (baza = stația de jos a celei mai lungi instalații)
+    "muntele-mic": {"osm": "w1031421319", "name": "Muntele Mic", "baseLat": 45.3582, "baseLon": 22.4888, "snowDepthCm": 90, "busy": 0.4},
+    "parang": {"osm": "w762509621", "name": "Parâng", "baseLat": 45.3897, "baseLon": 23.4402, "snowDepthCm": 75, "busy": 0.5},
+    "semenic": {"osm": "w300236978", "name": "Semenic", "baseLat": 45.1896, "baseLon": 22.0449, "snowDepthCm": 60, "busy": 0.3},
+    "sureanu": {"osm": "w319667791", "name": "Transalpina – Șureanu", "baseLat": 45.5651, "baseLon": 23.5091, "snowDepthCm": 85, "busy": 0.4},
+    "paltinis": {"osm": "w901978606", "name": "Păltiniș – Arena Platoș", "baseLat": 45.6715, "baseLon": 23.9460, "snowDepthCm": 50, "busy": 0.5},
+    "vidra": {"osm": "w319681538", "name": "Ski Vidra", "baseLat": 45.4168, "baseLon": 23.7052, "snowDepthCm": 70, "busy": 0.3},
+    "borsa": {"osm": "w1587496010", "name": "Borșa", "baseLat": 47.6037, "baseLon": 24.7559, "snowDepthCm": 65, "busy": 0.3},
+    "ranca": {"osm": "w1587496280", "name": "Rânca", "baseLat": 45.2767, "baseLon": 23.6905, "snowDepthCm": 70, "busy": 0.4},
 }
 
 now_ms = int(time.time() * 1000)

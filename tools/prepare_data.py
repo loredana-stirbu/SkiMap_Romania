@@ -41,6 +41,12 @@ out geom tags;
 """
 
 # Pilot: legăm domeniile OSM de id-urile din /resorts (Firebase) după nume.
+# Domeniile asociate explicit cu o stațiune din /resorts, după id-ul OSM (au prioritate față de potrivirea după nume).
+PILOT_BY_ID = {
+    "w1031421319": "muntele-mic", "w762509621": "parang", "w300236978": "semenic", "w319667791": "sureanu",
+    "w901978606": "paltinis", "w319681538": "vidra", "w1587496010": "borsa", "w1587496280": "ranca",
+}
+
 PILOT = {
     "poiana": "poiana-brasov",
     "sinaia": "sinaia",
@@ -85,7 +91,7 @@ def main():
         osm_id = f"{el['type'][0]}{el['id']}"
 
         if tags.get("landuse") == "winter_sports" and len(coords) >= 4:
-            resort_id = next((v for k, v in PILOT.items() if k in name.lower()), None)
+            resort_id = PILOT_BY_ID.get(osm_id) or next((v for k, v in PILOT.items() if k in name.lower()), None)
             areas.append({"id": osm_id, "name": name or "Domeniu schiabil", "resortId": resort_id,
                           "status": "operating", "geom": Polygon(coords)})
         elif tags.get("piste:type") == "downhill" and len(coords) >= 2:

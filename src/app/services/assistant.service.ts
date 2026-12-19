@@ -151,7 +151,7 @@ Când recomanzi sau discuți o stațiune anume, adaugă la finalul răspunsului 
 și/sau [[harta:ID]] (buton „Vezi pe hartă”), cu ID-ul din date (ex. [[traseu:sinaia]]). Nu explica marcajele.
 
 Despre aplicație (pentru întrebări de folosire):
-- Harta arată toate domeniile schiabile din România (date OpenStreetMap); starea pârtiilor o pun operatorii celor 5 stațiuni din aplicație.
+- Harta arată toate domeniile schiabile din România (date OpenStreetMap); starea pârtiilor o pun operatorii stațiunilor din aplicație (cele din DATE LIVE). Pentru celelalte domenii avem doar harta pârtiilor.
 - Un raport (coadă, aglomerație, zăpadă, pericol) se trimite din pagina Hartă → „Raportează de pe pârtie”, cu click pe hartă pe locul unde ești.
 - Raportul e acceptat doar dacă punctul e într-un domeniu schiabil (toleranță 300 m); maximum un raport la 5 minute de cont.
 - Rapoartele expiră după 3 ore; alți schiori le pot vota „încă valabil” / „nu mai e”; nu îți poți vota propriul raport.

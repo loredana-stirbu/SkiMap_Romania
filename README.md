@@ -107,6 +107,11 @@ Fotografiile stațiunilor sunt de pe Wikimedia Commons, cu licențe libere:
 - Predeal – „PARTIE PREDEAL ASD – panoramio.jpg”, Sebastian Dumitrescu, CC BY-SA 3.0
 - Azuga – „Azuga panorama.jpg”, young shanahan, CC BY 2.0
 - Straja – „Straja, Lupeni, Romania (Unsplash).jpg”, Vlad Fara, CC0
+- Semenic – „Semenic Ski Resort in Romania - February 2011.jpg”, Eugen D., CC BY-SA 3.0
+- Păltiniș – „Păltiniş iarna26.JPG”, Gelu Stanescu, CC BY-SA 3.0
+- Ski Vidra – „Vidra - panoramio (1).jpg”, IonutDragu, CC BY-SA 3.0
+- Rânca – „Stațiunea Rânca, 2011.jpg”, Emilian Robert Vicol, CC BY 2.0
+- Muntele Mic, Parâng, Șureanu, Borșa – fotografie generică „Looking down Black Bear (3075769292).jpg”, Rudi Riet, CC BY-SA 2.0
 - Antet și login – „Ski on Sun Valley – Bucegi Mountain – panoramio.jpg”, florin_glontaru, CC BY 3.0
 
 Fotografiile din popup-urile hărții (Wikimedia Commons):

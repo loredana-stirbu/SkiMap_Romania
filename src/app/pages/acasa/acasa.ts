@@ -41,7 +41,7 @@ export class AcasaPage implements AfterViewInit, OnDestroy {
   protected faq = [
     {
       q: 'Ce stațiuni sunt în aplicație?',
-      a: 'Pe hartă apar toate domeniile schiabile din România din OpenStreetMap, cu pârtii și instalații. Starea live a pârtiilor (deschisă, bătută, nocturnă) o avem pentru stațiunile care au operator în aplicație: Poiana Brașov, Sinaia, Predeal, Azuga și Straja.',
+      a: 'Pe hartă apar toate domeniile schiabile din România din OpenStreetMap, cu pârtii și instalații. Starea live a pârtiilor (deschisă, bătută, nocturnă) o avem pentru cele 13 stațiuni cu operator în aplicație, de la Poiana Brașov, Sinaia și Predeal până la Parâng, Păltiniș, Rânca și Borșa.',
     },
     {
       q: 'Cine trimite rapoartele de aglomerație?',
