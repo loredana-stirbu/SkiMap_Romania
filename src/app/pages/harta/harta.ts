@@ -1,6 +1,7 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, OnDestroy, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { combineLatest, switchMap } from 'rxjs';
@@ -8,6 +9,8 @@ import ArcGISMap from '@arcgis/core/Map';
 import MapView from '@arcgis/core/views/MapView';
 import FeatureLayer from '@arcgis/core/layers/FeatureLayer';
 import Graphic from '@arcgis/core/Graphic';
+import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer';
+import Polyline from '@arcgis/core/geometry/Polyline';
 import Point from '@arcgis/core/geometry/Point';
 import Locate from '@arcgis/core/widgets/Locate';
 import Search from '@arcgis/core/widgets/Search';
@@ -21,6 +24,7 @@ import { DIFFICULTY_COLORS, Report, Resort } from '../../models';
 import { ReportForm } from '../../components/report-form/report-form';
 import { ResortCard } from '../../components/resort-card/resort-card';
 import { ResortInsight, ResortInsightsService } from '../../services/resort-insights.service';
+import { RoutingService } from '../../services/routing.service';
 
 const DIFFS = [
   { value: 'novice', label: 'Foarte ușoare' },
@@ -40,7 +44,7 @@ const POINTS_MIN_SCALE = 60000;
 
 @Component({
   selector: 'app-harta',
-  imports: [RouterLink, MatButtonModule, MatSlideToggleModule, ReportForm, ResortCard],
+  imports: [RouterLink, DecimalPipe, MatButtonModule, MatSlideToggleModule, ReportForm, ResortCard],
   templateUrl: './harta.html',
   styleUrl: './harta.scss',
 })
@@ -67,8 +71,29 @@ export class HartaPage implements AfterViewInit, OnDestroy {
 
   private view!: MapView;
   protected insights = inject(ResortInsightsService).insights;
+  private routing = inject(RoutingService);
+  private router = inject(Router);
+
+  /** ?route=<resortId>&from=<lat,lon> – venit din „Du-mă acolo”. */
+  route = input<string>();
+  from = input<string>();
+
+  /** Traseul afișat: spre ce stațiune, cât durează, câți km. */
+  protected trip = signal<{ name: string; minutes: number; km: number | null; estimated: boolean } | null>(null);
+  protected tripState = signal<'idle' | 'locating' | 'routing' | 'error'>('idle');
+  protected tripError = signal('');
+  private routeLayer = new GraphicsLayer({ title: 'Traseu', listMode: 'hide' } as any);
+  private viewReady = signal(false);
 
   constructor() {
+    effect(() => {
+      const id = this.route();
+      const ready = this.viewReady();
+      const resort = this.insights().find((i) => i.resort.id === id)?.resort;
+      if (!id || !ready || !resort) return;
+      untracked(() => this.startRoute(resort.id, this.from()));
+    });
+
     // voturile mele pentru rapoartele afișate (ca să nu pot vota de două ori)
     combineLatest([toObservable(this.auth.user), toObservable(this.recent)])
       .pipe(
@@ -133,11 +158,12 @@ export class HartaPage implements AfterViewInit, OnDestroy {
   ngAfterViewInit() {
     const map = new ArcGISMap({
       basemap: 'arcgis/topographic',
-      layers: [this.gis.skiAreasLayer, this.gis.glowLayer, this.gis.runsLayer, this.gis.liftsLayer, this.heatLayer, this.pointsLayer],
+      layers: [this.gis.skiAreasLayer, this.gis.glowLayer, this.routeLayer, this.gis.runsLayer, this.gis.liftsLayer, this.heatLayer, this.pointsLayer],
     });
     this.view = new MapView({ container: this.mapEl().nativeElement, map, center: [25.4, 45.45], zoom: 8 });
     // banda de stațiuni acoperă partea de jos a hărții: centrăm zoom-urile deasupra ei
-    this.view.padding = { bottom: window.innerWidth > 860 ? 220 : 170 } as any;
+    this.view.padding = { bottom: window.innerWidth > 860 ? 260 : 200 } as any;
+    this.view.when(() => this.viewReady.set(true));
     this.view.ui.add(new Search({ view: this.view }), 'top-right');
     this.view.ui.add(new Locate({ view: this.view }), 'top-left');
     const legend = new Legend({ view: this.view, layerInfos: [{ layer: this.gis.runsLayer }, { layer: this.pointsLayer }] as any });
@@ -237,6 +263,88 @@ export class HartaPage implements AfterViewInit, OnDestroy {
     if (!this.view) return;
     const ext = i.resort.osmSkiAreaId ? await this.gis.areaExtent(i.resort.osmSkiAreaId) : null;
     this.view.goTo(ext ? ext.expand(1.6) : { center: [i.resort.baseLon, i.resort.baseLat], zoom: 13 }, { duration: 900 });
+  }
+
+  private lastRouted = '';
+
+  /** Desenează traseul de la utilizator (parametrul from sau GPS) până la baza stațiunii. */
+  async startRoute(resortId: string, from?: string) {
+    const key = resortId + '|' + (from ?? '');
+    if (this.lastRouted === key) return;
+    this.lastRouted = key;
+    const resort = this.insights().find((i) => i.resort.id === resortId)?.resort;
+    if (!resort) return;
+
+    this.tripError.set('');
+    this.trip.set(null);
+    let origin: { lat: number; lon: number } | null = null;
+    const m = from?.match(/^(-?\d+(\.\d+)?),(-?\d+(\.\d+)?)$/);
+    if (m) origin = { lat: +m[1], lon: +m[3] };
+    if (!origin) {
+      this.tripState.set('locating');
+      origin = await new Promise((res) =>
+        navigator.geolocation.getCurrentPosition(
+          (g) => res({ lat: g.coords.latitude, lon: g.coords.longitude }),
+          () => res(null),
+          { timeout: 15000 },
+        ),
+      );
+      if (!origin) {
+        this.tripState.set('error');
+        this.tripError.set('Nu avem acces la locația ta. Permite accesul la locație din browser și apasă din nou „Du-mă acolo”.');
+        this.lastRouted = '';
+        return;
+      }
+    }
+
+    this.tripState.set('routing');
+    const to = { lat: resort.baseLat, lon: resort.baseLon };
+    const r = await this.routing.route(origin, to);
+    const path = r.geometry ?? new Polyline({ paths: [[[origin.lon, origin.lat], [to.lon, to.lat]]], spatialReference: { wkid: 4326 } });
+    const dash = r.geometry ? 'solid' : 'dash';
+    this.routeLayer.removeAll();
+    this.routeLayer.addMany([
+      new Graphic({ geometry: path, symbol: { type: 'simple-line', color: [99, 210, 255, 0.28], width: 14, cap: 'round', join: 'round' } as any }),
+      new Graphic({ geometry: path, symbol: { type: 'simple-line', color: [99, 210, 255, 0.6], width: 7, cap: 'round', join: 'round' } as any }),
+      new Graphic({ geometry: path, symbol: { type: 'simple-line', color: [16, 42, 63, 1], width: 3, style: dash, cap: 'round', join: 'round' } as any }),
+      new Graphic({
+        geometry: new Point({ longitude: origin.lon, latitude: origin.lat }),
+        symbol: { type: 'simple-marker', color: '#102A3F', size: 13, outline: { color: '#63D2FF', width: 3 } } as any,
+      }),
+      new Graphic({
+        geometry: new Point({ longitude: to.lon, latitude: to.lat }),
+        symbol: { type: 'simple-marker', style: 'diamond', color: '#FF6B3D', size: 18, outline: { color: '#fff', width: 2.5 } } as any,
+      }),
+    ]);
+    this.trip.set({ name: resort.name, minutes: r.minutes, km: r.km, estimated: r.estimated });
+    this.tripState.set('idle');
+    // extinderea traseului, cu margine pentru caseta de sus (banda de jos e deja în view.padding)
+    const ext = path.extent!.clone();
+    const h = Math.max(ext.height, 0.02);
+    ext.ymax += h * 0.45; // caseta traseului acoperă partea de sus a hărții
+    ext.ymin -= h * 0.1;
+    await this.view.goTo(ext.expand(1.3), { duration: 1000 }).catch(() => {});
+  }
+
+  /** „Du-mă acolo” din banda de stațiuni de pe hartă. */
+  navigateTo(i: ResortInsight) {
+    this.lastRouted = '';
+    this.router.navigate([], { queryParams: { route: i.resort.id, from: null }, queryParamsHandling: 'merge' });
+    this.startRoute(i.resort.id);
+  }
+
+  clearRoute() {
+    this.routeLayer.removeAll();
+    this.trip.set(null);
+    this.tripState.set('idle');
+    this.tripError.set('');
+    this.lastRouted = '';
+    this.router.navigate([], { queryParams: { route: null, from: null }, queryParamsHandling: 'merge' });
+  }
+
+  tripTime(min: number) {
+    const h = Math.floor(min / 60);
+    return h ? `${h} h ${min % 60} min` : `${min} min`;
   }
 
   goTo(r: Report) {

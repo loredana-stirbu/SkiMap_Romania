@@ -2,10 +2,32 @@
   <section class="stage">
     <div #map class="map"></div>
 
+    @if (trip() || tripState() !== 'idle') {
+      <div class="trip" role="status">
+        @if (trip(); as t) {
+          <div class="trip-main">
+            <span class="trip-to">Spre {{ t.name }}</span>
+            <span class="trip-time num">{{ tripTime(t.minutes) }}</span>
+            @if (t.km != null) { <span class="trip-km num">{{ t.km | number: '1.0-0' }} km</span> }
+          </div>
+          @if (t.estimated) {
+            <p class="trip-note">Estimare în linie dreaptă: serviciul de rutare nu a răspuns.</p>
+          }
+        } @else if (tripState() === 'locating') {
+          <div class="trip-main"><span class="trip-to">Căutăm locația ta…</span></div>
+        } @else if (tripState() === 'routing') {
+          <div class="trip-main"><span class="trip-to">Calculăm traseul…</span></div>
+        } @else if (tripState() === 'error') {
+          <p class="trip-note err">{{ tripError() }}</p>
+        }
+        <button type="button" class="trip-close" (click)="clearRoute()" aria-label="Închide traseul">Închide</button>
+      </div>
+    }
+
     @if (insights().length) {
       <div class="strip" aria-label="Stațiunile monitorizate">
         @for (i of insights(); track i.resort.id) {
-          <app-resort-card [insight]="i" [compact]="true" (hover)="glow(i, $event)" (pick)="flyTo(i)" />
+          <app-resort-card [insight]="i" [compact]="true" (hover)="glow(i, $event)" (pick)="flyTo(i)" (navigate)="navigateTo(i)" />
         }
       </div>
     }

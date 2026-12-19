@@ -36,6 +36,8 @@ export class RecomandariPage {
   protected results = signal<ResortScore[]>([]);
   protected loading = signal(false);
   protected message = signal('');
+  /** Poziția folosită la ultima recomandare – o trimitem hărții pentru traseu. */
+  private origin: { lat: number; lon: number } | null = null;
   protected levelLabel = computed(() => LEVELS.find((l) => l.value === this.level())!.label.toLowerCase());
 
   run() {
@@ -44,7 +46,8 @@ export class RecomandariPage {
     navigator.geolocation.getCurrentPosition(
       async (g) => {
         try {
-          const res = await this.score.rank(this.level(), { lat: g.coords.latitude, lon: g.coords.longitude });
+          this.origin = { lat: g.coords.latitude, lon: g.coords.longitude };
+          const res = await this.score.rank(this.level(), this.origin);
           this.results.set(res);
           if (!res.length) this.message.set(`Nicio stațiune nu are acum pârtii deschise pentru nivelul ${this.levelLabel()}.`);
         } catch {
@@ -85,5 +88,11 @@ export class RecomandariPage {
 
   openMap() {
     this.router.navigate(['/harta']);
+  }
+
+  /** „Du-mă acolo”: harta desenează traseul de la poziția ta până la stațiune. */
+  goTo(resortId: string) {
+    const from = this.origin ? `${this.origin.lat.toFixed(5)},${this.origin.lon.toFixed(5)}` : undefined;
+    this.router.navigate(['/harta'], { queryParams: { route: resortId, from } });
   }
 }

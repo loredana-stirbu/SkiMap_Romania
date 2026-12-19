@@ -82,6 +82,11 @@
 .meter { height: 6px; border-radius: 3px; background: #e7eff5; overflow: hidden; }
 .meter span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #8fe0ff, var(--ice)); box-shadow: 0 0 8px rgba(99, 210, 255, 0.8); }
 
+/* Acțiunea recomandării */
+.pick-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.pick-actions .go { height: 42px; border-radius: 12px; padding: 0 20px; }
+.pick-actions .muted { font-size: 13px; }
+
 /* Toate stațiunile */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; }
 

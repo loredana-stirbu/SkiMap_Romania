@@ -49,7 +49,15 @@ export class RoutingService {
       return res;
     } catch (e) {
       console.warn('[RoutingService] rutare indisponibilă, folosesc estimarea', e);
-      return { minutes: fallbackTravelMinutes(from.lat, from.lon, to.lat, to.lon), km: null, geometry: null, estimated: true };
+      // estimare: distanța în linie dreaptă × 1,4 (drumurile de munte nu sunt drepte), la 60 km/h
+      const km = Math.round(haversineKm(from.lat, from.lon, to.lat, to.lon) * 1.4);
+      return { minutes: fallbackTravelMinutes(from.lat, from.lon, to.lat, to.lon), km, geometry: null, estimated: true };
     }
   }
+}
+
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371, rad = Math.PI / 180;
+  const a = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
 }

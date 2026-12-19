@@ -15,6 +15,27 @@
 }
 .strip app-resort-card { pointer-events: auto; }
 
+/* Traseul „Du-mă acolo” */
+.trip {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  max-width: calc(100% - 140px);
+  padding: 12px 14px 12px 20px; border-radius: 16px;
+  background: rgba(16, 42, 63, 0.92); color: #fff; backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 1px rgba(99, 210, 255, 0.5), 0 12px 30px -10px rgba(0, 0, 0, 0.5), 0 0 30px -6px rgba(99, 210, 255, 0.6);
+}
+.trip-main { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.trip-to { font-weight: 600; font-size: 14.5px; color: rgba(255, 255, 255, 0.85); }
+.trip-time { font-family: var(--font-display); font-weight: 850; font-stretch: 118%; font-size: 26px; text-shadow: 0 0 18px rgba(99, 210, 255, 0.7); }
+.trip-km { font-size: 15px; font-weight: 600; color: var(--ice); }
+.trip-note { margin: 0; font-size: 12.5px; color: rgba(255, 255, 255, 0.7); flex-basis: 100%; order: 3; }
+.trip-note.err { color: #ffb59c; flex-basis: auto; order: 0; max-width: 46ch; font-size: 13.5px; }
+.trip-close {
+  margin-left: auto; font: inherit; font-size: 13px; font-weight: 600; color: #fff; cursor: pointer;
+  background: transparent; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 999px; padding: 5px 12px;
+}
+.trip-close:hover { border-color: var(--ice); box-shadow: 0 0 12px rgba(99, 210, 255, 0.5); }
+
 /* Panoul lateral */
 .panel {
   width: 372px; flex: none; overflow-y: auto;
@@ -82,6 +103,7 @@
 .vote:hover { border-color: var(--ice); box-shadow: 0 0 10px rgba(99, 210, 255, 0.45); color: var(--night); }
 
 @media (max-width: 860px) {
+  .trip { top: auto; bottom: 230px; max-width: calc(100% - 24px); }
   .layout { flex-direction: column; }
   .stage { flex: none; height: 62vh; }
   .strip { grid-auto-columns: 210px; gap: 10px; padding: 14px 10px 10px; }

@@ -72,6 +72,15 @@
 
 .schedule { margin: -4px 0 0; font-size: 12.5px; }
 
+.go {
+  font: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
+  color: var(--beacon-deep); background: #fff5f1;
+  border: 1px solid #ffd3c4; border-radius: 10px; padding: 8px 12px;
+  transition: background 0.15s, color 0.15s, box-shadow 0.2s;
+}
+.go:hover { background: var(--beacon); color: #fff; border-color: var(--beacon); box-shadow: 0 6px 18px rgba(255, 107, 61, 0.45); }
+.compact .go { font-size: 13px; padding: 6px 10px; border-radius: 8px; }
+
 /* Varianta compactă: banda de stațiuni de pe hartă */
 .compact { border-radius: var(--radius-m); }
 .compact .photo { aspect-ratio: 16 / 7; }

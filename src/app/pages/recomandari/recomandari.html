@@ -68,6 +68,11 @@
                   </div>
                 }
               </div>
+
+              <div class="pick-actions">
+                <button mat-flat-button class="btn-beacon go" (click)="goTo(r.resort.id)">Du-mă acolo</button>
+                <span class="muted">Traseul cu mașina, desenat pe hartă</span>
+              </div>
             </div>
           </li>
         }
@@ -82,7 +87,7 @@
     </div>
     <div class="grid">
       @for (i of insights(); track i.resort.id) {
-        <app-resort-card [insight]="i" (pick)="openMap()" />
+        <app-resort-card [insight]="i" (pick)="openMap()" (navigate)="goTo(i.resort.id)" />
       } @empty {
         <p class="muted">Se încarcă stațiunile…</p>
       }

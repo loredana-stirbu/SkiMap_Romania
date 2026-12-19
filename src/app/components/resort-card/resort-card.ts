@@ -76,6 +76,9 @@ import { PISTE_GROUPS, ResortInsight, crowdTone } from '../../services/resort-in
         @if (!compact() && i.resort.schedule) {
           <p class="schedule muted">Program {{ i.resort.schedule }}</p>
         }
+        <button type="button" class="go" (click)="$event.stopPropagation(); navigate.emit()" (keydown.enter)="$event.stopPropagation()">
+          Du-mă acolo
+        </button>
       </div>
     </article>
   `,
@@ -86,6 +89,8 @@ export class ResortCard {
   compact = input(false);
   hover = output<boolean>();
   pick = output<void>();
+  /** „Du-mă acolo”: traseul de la utilizator până la stațiune. */
+  navigate = output<void>();
 
   protected tone = computed(() => crowdTone(this.insight().crowd));
 
