@@ -12,12 +12,12 @@
       }
     </div>
     @if (isAdmin()) {
-      <mat-form-field class="pick" appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Stațiune</mat-label>
-        <mat-select [value]="resortId()" (selectionChange)="adminChoice.set($event.value)">
-          @for (r of allResorts(); track r.id) { <mat-option [value]="r.id">{{ r.name }}</mat-option> }
-        </mat-select>
-      </mat-form-field>
+      <label class="pick">
+        <span>Stațiune</span>
+        <select [value]="resortId()" (change)="adminChoice.set($any($event.target).value)">
+          @for (r of allResorts(); track r.id) { <option [value]="r.id" [selected]="r.id === resortId()">{{ r.name }}</option> }
+        </select>
+      </label>
     }
   </div>
 </header>
