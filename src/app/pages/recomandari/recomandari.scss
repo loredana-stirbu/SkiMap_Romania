@@ -33,10 +33,6 @@
 .levels button.on { background: #fff; color: var(--night); box-shadow: 0 0 22px rgba(99, 210, 255, 0.65); }
 .go { height: 46px; border-radius: 999px; padding: 0 22px; font-weight: 700; }
 
-.hero-credit {
-  position: absolute; right: 12px; bottom: 10px; font-size: 11px; color: rgba(255, 255, 255, 0.6); text-decoration: none;
-}
-.hero-credit:hover { color: #fff; }
 .progress { position: absolute; left: 0; right: 0; bottom: 0; }
 
 .content { max-width: 1180px; margin: 0 auto; padding: 32px 28px 64px; display: flex; flex-direction: column; gap: 40px; }

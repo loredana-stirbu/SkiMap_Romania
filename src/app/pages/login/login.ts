@@ -18,7 +18,6 @@ import { HERO_MEDIA } from '../../data/resort-media';
           <h1>Pârtia, înainte să pleci de acasă.</h1>
           <p>Vezi ce pârtii sunt deschise, cât de lungi sunt cozile și unde e liniște, din rapoartele schiorilor aflați acum pe munte.</p>
         </div>
-        <a class="credit" [href]="hero.source" target="_blank" rel="noopener">Foto {{ hero.credit }}, {{ hero.license }}</a>
       </section>
 
       <section class="form-side">
@@ -68,7 +67,6 @@ import { HERO_MEDIA } from '../../data/resort-media';
     .visual-text { padding: 48px; color: #fff; max-width: 560px; }
     .visual h1 { font-size: clamp(32px, 4vw, 52px); font-stretch: 125%; font-weight: 850; text-shadow: 0 0 36px rgba(99,210,255,.4); }
     .visual p { margin: 14px 0 0; font-size: 16.5px; color: rgba(255,255,255,.82); max-width: 46ch; }
-    .credit { position: absolute; top: 12px; left: 14px; font-size: 11px; color: rgba(255,255,255,.65); text-decoration: none; }
     .form-side { display: grid; place-items: center; padding: 40px 24px; background:
       radial-gradient(600px 300px at 80% 0%, rgba(99,210,255,.16), transparent 70%), var(--snow); }
     .form-card { width: 100%; max-width: 390px; }

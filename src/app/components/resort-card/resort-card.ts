@@ -28,9 +28,6 @@ import { PISTE_GROUPS, ResortInsight, crowdTone } from '../../services/resort-in
       <div class="photo">
         @if (i.media) {
           <img [src]="i.media.photo" [alt]="'Pârtie la ' + i.resort.name" loading="lazy" />
-          <a class="credit" [href]="i.media.source" target="_blank" rel="noopener" (click)="$event.stopPropagation()">
-            Foto {{ i.media.credit }}, {{ i.media.license }}
-          </a>
         }
         <span class="state" [class.off]="!i.resort.isOpen">{{ i.resort.isOpen ? 'Deschisă' : 'Închisă' }}</span>
         <div class="title">

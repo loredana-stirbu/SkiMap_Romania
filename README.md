@@ -97,3 +97,16 @@ firebase.json        Hosting + Realtime Database + emulatoare
 **După fiecare modificare a `database.rules.json`:** copiați conținutul în Firebase Console → Realtime Database → Rules → Publish.
 
 Datele hărții: © OpenStreetMap contributors (ODbL).
+
+## Credite foto
+
+Fotografiile stațiunilor sunt de pe Wikimedia Commons, cu licențe libere:
+
+- Poiana Brașov – „Poiana brasov.jpg”, Surovyi, CC BY 2.5
+- Sinaia – „Ski resort 3 sinaia romania.jpg”, John Salatas, CC BY-SA 4.0
+- Predeal – „PARTIE PREDEAL ASD – panoramio.jpg”, Sebastian Dumitrescu, CC BY-SA 3.0
+- Azuga – „Azuga panorama.jpg”, young shanahan, CC BY 2.0
+- Straja – „Straja, Lupeni, Romania (Unsplash).jpg”, Vlad Fara, CC0
+- Antet și login – „Ski on Sun Valley – Bucegi Mountain – panoramio.jpg”, florin_glontaru, CC BY 3.0
+
+Sursele exacte sunt în `src/app/data/resort-media.ts`.
