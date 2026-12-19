@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard, roleGuard } from './guards/role.guard';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'harta' },
+  { path: '', pathMatch: 'full', title: 'SkiMap România – pârtiile din România, live', loadComponent: () => import('./pages/acasa/acasa').then((m) => m.AcasaPage) },
   { path: 'harta', title: 'Hartă – SkiMap România', loadComponent: () => import('./pages/harta/harta').then((m) => m.HartaPage) },
   {
     path: 'recomandari',
@@ -25,5 +25,5 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/admin/admin').then((m) => m.AdminPage),
   },
   { path: 'login', title: 'Autentificare – SkiMap România', loadComponent: () => import('./pages/login/login').then((m) => m.LoginPage) },
-  { path: '**', redirectTo: 'harta' },
+  { path: '**', redirectTo: '' },
 ];

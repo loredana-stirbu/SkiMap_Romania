@@ -143,6 +143,16 @@ export class GisService {
     return res.extent;
   }
 
+  /** Câte domenii, pârtii și instalații avem în datele din România. */
+  async totals() {
+    const [areas, runs, lifts] = await Promise.all([
+      this.skiAreasLayer.queryFeatureCount({ where: '1=1' }),
+      this.runsLayer.queryFeatureCount({ where: '1=1' }),
+      this.liftsLayer.queryFeatureCount({ where: '1=1' }),
+    ]);
+    return { areas, runs, lifts };
+  }
+
   /** Numărul de instalații pe cablu dintr-un domeniu. */
   liftCount(skiAreaId: string): Promise<number> {
     return this.liftsLayer.queryFeatureCount({ where: `skiAreaId = ${quote(skiAreaId)}` });

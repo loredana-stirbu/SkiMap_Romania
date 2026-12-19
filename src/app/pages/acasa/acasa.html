@@ -1,0 +1,162 @@
+<section class="hero" [style.background-image]="'url(' + hero.photoLarge + ')'">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <h1>Știi cum e pe pârtie înainte să pleci de acasă.</h1>
+      <p class="lead">
+        Domeniile schiabile din România pe o singură hartă, cu pârtiile deschise acum
+        și aglomerația raportată de schiorii care sunt deja sus.
+      </p>
+      <div class="ctas">
+        <a mat-flat-button class="btn-beacon cta" routerLink="/harta">Deschide harta</a>
+        <a class="cta-ghost" routerLink="/recomandari">Unde schiez azi?</a>
+      </div>
+      <p class="live">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span><b class="num">{{ openRunsTotal() }}</b> pârtii deschise acum</span>
+        <span><b class="num">{{ activeCount() }}</b> rapoarte în ultimele 3 ore</span>
+      </p>
+    </div>
+
+    <div class="showcase" aria-label="Stațiuni, live">
+      @for (i of showcase(); track i.resort.id; let k = $index) {
+        <div class="float" [class.second]="k === 1">
+          <app-resort-card [insight]="i" [compact]="true" (pick)="openMap()" (navigate)="routeTo(i.resort.id)" />
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+@if (totals(); as t) {
+  <section class="totals" aria-label="Datele din aplicație">
+    <div><b class="num">{{ t.areas }}</b><span>domenii schiabile</span></div>
+    <div><b class="num">{{ t.runs }}</b><span>pârtii cartografiate</span></div>
+    <div><b class="num">{{ t.lifts }}</b><span>instalații pe cablu</span></div>
+    <div><b class="num">{{ insights().length }}</b><span>stațiuni cu stare live</span></div>
+  </section>
+}
+
+<section class="feature">
+  <div class="f-text">
+    <h2>Coada de la telegondolă, raportată de cineva care stă la ea.</h2>
+    <p>
+      Schiorii trimit din pârtie cât de aglomerat e, cât durează coada și ce zăpadă găsesc.
+      Rapoartele apar pe hartă ca heatmap și expiră după trei ore, așa că vezi doar ce e valabil acum.
+    </p>
+    <a class="more" routerLink="/harta">Vezi rapoartele pe hartă</a>
+  </div>
+  <div class="f-visual reports">
+    @for (r of latest(); track r.id) {
+      <article class="rep" [style.--t]="color(r)">
+        <header><b>{{ label(r) }}</b><time>{{ ago(r) }}</time></header>
+        <p>{{ resortName(r.resortId) }}</p>
+        @if (r.comment) { <q>{{ r.comment }}</q> }
+      </article>
+    } @empty {
+      <article class="rep" style="--t: #E65100"><header><b>Coadă 15 min</b><time>acum 4 min</time></header><p>Sinaia</p></article>
+      <article class="rep" style="--t: #0277BD"><header><b>Zăpadă pudră</b><time>acum 11 min</time></header><p>Poiana Brașov</p></article>
+    }
+  </div>
+</section>
+
+<section class="feature flip">
+  <div class="f-text">
+    <h2>Pârtiile deschise le marchează operatorul stațiunii.</h2>
+    <p>
+      Fiecare stațiune are un operator care deschide și închide pârtiile, notează dacă sunt bătute
+      și cât strat de zăpadă e. Pe hartă, pârtiile închise apar estompate.
+    </p>
+    <a class="more" routerLink="/harta">Filtrează pârtiile deschise</a>
+  </div>
+  @if (featured(); as f) {
+    <div class="f-visual status">
+      <p class="st-name">{{ f.resort.name }}</p>
+      <p class="st-big"><b class="num">{{ f.openRuns }}</b> din {{ f.stats?.runs ?? '–' }} pârtii deschise</p>
+      <div class="st-bar">
+        @for (g of groups; track g.key) {
+          <span [style.flex-grow]="f.stats?.kmByGroup?.[g.key] ?? 0" [style.background]="g.color"></span>
+        }
+      </div>
+      <ul class="st-legend">
+        @for (g of groups; track g.key) {
+          @if ((f.stats?.kmByGroup?.[g.key] ?? 0) > 0.05) {
+            <li><span class="piste-dot" [style.background]="g.color"></span>{{ g.label }}<b class="num">{{ f.stats!.kmByGroup[g.key] | number: '1.1-1' }} km</b></li>
+          }
+        }
+      </ul>
+    </div>
+  }
+</section>
+
+<section class="feature">
+  <div class="f-text">
+    <h2>Un scor pentru fiecare stațiune și drumul până acolo.</h2>
+    <p>
+      Alegi nivelul tău, iar aplicația compară stațiunile după pârtiile potrivite, aglomerație, cozi,
+      zăpadă și distanța de la tine. Cu „Du-mă acolo” vezi traseul cu mașina, desenat pe hartă.
+    </p>
+    <a class="more" routerLink="/recomandari">Cere o recomandare</a>
+  </div>
+  <div class="f-visual score" aria-label="Exemplu de recomandare">
+    <div class="sc-head">
+      <div>
+        <p class="sc-name">Sinaia</p>
+        <p class="sc-sub">exemplu pentru nivel mediu</p>
+      </div>
+      <div class="sc-ring">
+        <svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="46" class="track" /><circle cx="55" cy="55" r="46" class="value" stroke-dasharray="237 289" /></svg>
+        <b class="num">82</b>
+      </div>
+    </div>
+    <div class="sc-factors">
+      <span>Pârtii potrivite</span><i style="--w: 90%"></i>
+      <span>Aglomerație mică</span><i style="--w: 65%"></i>
+      <span>Cozi scurte</span><i style="--w: 80%"></i>
+      <span>Zăpadă</span><i style="--w: 75%"></i>
+      <span>Drum scurt</span><i style="--w: 60%"></i>
+    </div>
+    <div class="sc-trip"><span>Spre Sinaia</span><b class="num">1 h 35 min</b><em class="num">128 km</em></div>
+  </div>
+</section>
+
+<section class="faq">
+  <h2>Întrebări de pe telescaun</h2>
+  <div class="faq-list">
+    @for (f of faq; track f.q; let i = $index) {
+      <div class="faq-item" [class.open]="openFaq() === i">
+        <button type="button" (click)="toggleFaq(i)" [attr.aria-expanded]="openFaq() === i">
+          {{ f.q }}
+          <span class="plus" aria-hidden="true"></span>
+        </button>
+        @if (openFaq() === i) { <p>{{ f.a }}</p> }
+      </div>
+    }
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="footer-top">
+    <div>
+      <p class="f-brand">SkiMap România</p>
+      <p class="muted">Proiect ISI 2026, echipa BigFoot. Date de hartă OpenStreetMap.</p>
+    </div>
+    <nav aria-label="Linkuri">
+      <a routerLink="/harta">Hartă</a>
+      <a routerLink="/recomandari">Unde schiez azi?</a>
+      <a routerLink="/login">Intră în cont</a>
+    </nav>
+  </div>
+
+  <div class="wordmark" [style.background-image]="'url(' + hero.photoLarge + ')'">
+    <canvas #snow class="snow" aria-hidden="true"></canvas>
+    <span class="word" aria-hidden="true">SkiMap</span>
+    <svg class="ridge" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ridge-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" /><stop offset="1" stop-color="#cfe3f1" /></linearGradient>
+        <linearGradient id="ridge-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f3fa" /><stop offset="1" stop-color="#b9d3e6" /></linearGradient>
+      </defs>
+      <path d="M0 150 L90 108 L160 132 L250 70 L330 118 L420 84 L500 128 L600 52 L690 112 L770 92 L860 136 L950 64 L1040 118 L1130 88 L1220 126 L1320 72 L1440 118 L1440 220 L0 220 Z" fill="url(#ridge-b)" opacity="0.9" />
+      <path d="M0 182 L120 140 L210 166 L320 118 L420 160 L540 126 L640 170 L760 128 L880 168 L1000 122 L1110 162 L1230 130 L1340 164 L1440 140 L1440 220 L0 220 Z" fill="url(#ridge-a)" />
+    </svg>
+  </div>
+</footer>
